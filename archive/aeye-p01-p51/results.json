@@ -1,0 +1,25 @@
+{
+  "description": "기존 결과의 선택 집계. 행마다 분모와 평가 단위가 다름. null은 점수 없음.",
+  "paired": [
+    ["P30", "target", "context", "test factual rows recalled", 484, 479, 575, -0.87],
+    ["P31", "whole", "split", "complete subclaims", 459, 466, 693, 1.01],
+    ["P33", "earliest", "mBERT", "strict hard rows", 24, 28, 59, 6.78],
+    ["P34", "earliest", "mBERT", "all rows", 1484, 1538, 1657, 3.26],
+    ["P34", "earliest", "mBERT", "hard rows", 74, 96, 172, 12.79],
+    ["P34", "earliest", "mBERT", "single-gold hard rows", 35, 60, 72, 34.72],
+    ["P34", "earliest", "mBERT", "multi-gold hard rows", 39, 36, 100, -3.00],
+    ["P38", "earliest", "mBERT", "sentences over 7 families", 7, 8, 21, 4.76],
+    ["P41", "A2", "A32", "new synthetic vocabulary", 12, 14, 16, 12.50],
+    ["P46c", "frozen cosine", "trained head", "synthetic dev paragraphs", 10, 9, 16, -6.25]
+  ],
+  "paired_columns": ["phase", "left", "right", "unit", "left_count", "right_count", "n", "delta_percentage_points"],
+  "P34": {"two_pair_inputs":47, "three_pair_inputs":2, "minimum_missed_rows":51, "promotion":"HOLD"},
+  "P38": {"mb_OWR":[7,1,0], "complete_families":0, "families":7},
+  "P43c": {"n":3, "D0":1, "A32":2, "B32":0, "C32":2, "flat_nli":2, "prebound_positions":[15,15]},
+  "P45d": {"n":6, "numeric_presence":2, "flat_nli":2, "automatic_rule":0, "rule_errors":6, "oracle_supplied_links":6},
+  "P46c": {"train":[32,32], "dev":[9,16], "direct":[5,8], "cross":[4,8], "clauses":[8,8], "lists":[1,8], "reference_spans":[9,16], "required":12, "decision":"NO-GO"},
+  "P47b": {"model_calls":0, "score":null},
+  "P49": {"model_calls":0, "score":null},
+  "P50": {"whole":[0,3], "whole_support_outputs":3, "unresolved_clause_calls":2, "model_calls":5, "logical":1, "unsupported":5, "not_run":2, "scopes":13, "model_selected_locations":0, "seconds":21.299},
+  "P51": {"static_per_seed":[20,20], "planned_max_calls":6, "model_calls":0, "score":null, "decision":"HOLD"}
+}
