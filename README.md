@@ -443,6 +443,23 @@ ABUSE_BLOCK_DURATION=3600
 
 `gate=normal` / `gate=scam_news_edu` 로 라우팅되면 Phase 3 LLM 호출 없음.
 
+### 선택 기능 · Claude 검증 필요성 게이트
+
+기본값은 꺼짐이다. 운영자가 전송 범위와 비용을 확인하고 `SCAMGUARDIAN_CLAUDE_VERIFY_GATE=1`을 설정하면 일반 분석에서 Phase 4 교차검증 여부를 별도로 결정한다. 기존 입력 API, 콘텐츠 분류, 사기 유형, 기본 규칙, 보고서 형식은 유지한다. 이 결정은 진위·사기 판단이나 신뢰도 점수에 쓰지 않는다.
+
+| 응답 | 동작 |
+|---|---|
+| `VERIFY` | 사실로 보이는 주장도 검토한다. 기존 검색 후보 상한이 0이면 미확정 프로필의 8개를 적용한다. |
+| `NO_VERIFIABLE_CLAIM` | 인사·순수 감상 등 확인할 주장이 전혀 없는 경우에만 교차검증을 생략한다. 기본 규칙은 이미 실행된다. |
+| `UNCERTAIN` | 검토를 계속한다. 키 누락, 4,000자 초과, 호출 장애, 불완전하거나 규격을 벗어난 응답도 이 경로로 보낸다. |
+
+- 전송 대상은 분석 텍스트 전체(전사문 포함, 최대 4,000자)다. 사용자 부가 정보, 분류 결과, 참조 라벨은 추가하지 않는다. 민감한 본문을 외부에 보낼 수 없는 환경에서는 활성화하지 않는다.
+- 기존 `ANTHROPIC_API_KEY`와 `ANTHROPIC_HAIKU_MODEL`(기본 `claude-haiku-4-5-20251001`)을 사용한다. 요청당 최대 한 번 추가 호출하고 출력 한도 96토큰, SDK 타임아웃 8초, 재시도 0회다. 토큰 요금과 후속 Serper 질의 비용이 발생할 수 있다. 사용량은 기존 비용 기록기에 전달한다.
+- `--use-llm`은 기존 보조 분석 옵션이다. 이 게이트는 별도 설정으로 켠다. `SCAMGUARDIAN_LLM_ENABLED=0`이면 새 Claude 호출 없이 검토를 계속한다. 기존 콘텐츠 분류의 대체 경로 설정은 유지된다. `--skip-verify`와 심층 모드는 새 게이트를 호출하지 않고 각각 기존 생략·강제 검토 동작을 따른다.
+- 정상으로 분류돼도 이미 추출된 후보를 교차검증에 쓸 수 있다. 날짜만 추출되면 기존 검증기가 질의를 생성하지 않을 수 있다. 검증기 진입만으로 검색 실행이나 근거 확보를 보장하지 않는다. 내부 단계 기록의 `VerificationGate`에서 경로를 확인할 수 있다.
+
+오프라인 확인은 `python -m pytest -q tests/test_verification_gate.py`로 실행한다. SDK의 구조화 출력과 요청 형식은 anthropic 0.89.0에서 모의 전송으로 확인했다. CLI, 검증기와 보고서 경로를 검사하며 모델 응답과 외부 검색은 모의 처리한다. [P53의 통제 문장과 출처](https://github.com/mp-juns/ContextualDeception/blob/faee4ca4d5833095d1debc96f04efa3c6bc86303/experiments/P53_integration/README.md) 및 [P54의 단독 게이트 관찰](https://github.com/mp-juns/ContextualDeception/blob/faee4ca4d5833095d1debc96f04efa3c6bc86303/experiments/P54_claude_gate/README.md)은 서비스 변경 전 기록이다.
+
 ---
 
 ## API 보안

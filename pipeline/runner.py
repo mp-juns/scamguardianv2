@@ -14,11 +14,12 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from pipeline import apk_analyzer, classifier, extractor, gate, llm_assessor, rag, safety, sandbox, signal_detector, stt, text_rules, verifier
+from pipeline import apk_analyzer, classifier, extractor, gate, llm_assessor, rag, safety, sandbox, signal_detector, stt, text_rules, verification_gate, verifier
 from pipeline.config import (
     CLASSIFICATION_THRESHOLD,
     COMMON_RISK_LABELS,
     GATE_NORMAL,
+    GATE_UNDETERMINED,
     GATE_SCAM_ATTEMPT,
     GATE_SCAM_NEWS_EDU,
     RAG_TOP_K,
@@ -83,6 +84,7 @@ class ScamGuardianPipeline:
         self.last_similar_cases: list[dict[str, Any]] = []
         self.last_report: DetectionReport | None = None
         self.last_gate_result: gate.GateResult | None = None
+        self.last_verification_route: str | None = None
         self.last_candidate_scam_types: list[str] = []
 
     def _debug(self, message: str):
@@ -243,6 +245,7 @@ class ScamGuardianPipeline:
         self.last_similar_cases = []
         self.last_report = None
         self.last_gate_result = None
+        self.last_verification_route = None
         self.last_candidate_scam_types = []
         self.last_safety_result: safety.SafetyResult | None = None
         self.last_sandbox_result: sandbox.SandboxResult | None = None
@@ -485,15 +488,35 @@ class ScamGuardianPipeline:
 
         serper_results: list[verifier.VerificationResult] = []
         serper_cap = gate_profile["serper_max_entities"]
+        verification_candidates = merged_entities
+        route = None
+        if not skip_verification and not deep and verification_gate.enabled():
+            started = time.time()
+            route = verification_gate.route(text)
+            self.last_verification_route = route
+            self._log_step("VerificationGate", started, {"route": route})
+            if route == "NO_VERIFIABLE_CLAIM":
+                serper_cap = 0
+            else:
+                if serper_cap <= 0:
+                    serper_cap = gate.execution_profile(GATE_UNDETERMINED)["serper_max_entities"]
+                if gate_result.bucket == GATE_NORMAL:
+                    # Reuse eager extraction only here. Leave content metadata and rules intact.
+                    try:
+                        verification_candidates = future_extract.result()
+                    except Exception:
+                        print("[Phase 4] 추출 실패 — 기존 후보로 검증 계속")
         if skip_verification:
             print("[Phase 4] Serper 교차검증 건너뜀 (skip_verification=True)")
+        elif route == "NO_VERIFIABLE_CLAIM":
+            print("[Phase 4] Serper 교차검증 건너뜀 (검증할 주장 없음)")
         elif serper_cap <= 0:
             print(f"[Phase 4] Serper 교차검증 건너뜀 (게이트: {gate_result.label_ko})")
         else:
             # 검증 대상 엔티티를 스코어 상위 serper_cap 개로 제한 (라벨당 최대 2개)
             seen_labels: dict[str, int] = {}
             verify_entities: list[extractor.Entity] = []
-            for e in sorted(merged_entities, key=lambda x: -x.score):
+            for e in sorted(verification_candidates, key=lambda x: -x.score):
                 count = seen_labels.get(e.label, 0)
                 if count >= 2:
                     continue
@@ -504,7 +527,7 @@ class ScamGuardianPipeline:
 
             print("[Phase 4] Serper 교차검증 중 (병렬)...")
             print(
-                f"      → 엔티티 {len(verify_entities)}개 (전체 {len(merged_entities)}개 중, "
+                f"      → 엔티티 {len(verify_entities)}개 (전체 {len(verification_candidates)}개 중, "
                 f"상한 {serper_cap}), scam_type={classification.scam_type}"
             )
             serper_results = self.verify(
