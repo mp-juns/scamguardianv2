@@ -75,7 +75,25 @@ def main():
         help="전체 디버그 로그 출력",
     )
 
+    parser.add_argument("--context", action="store_true", help="텍스트 5단계 보고서를 JSON으로 출력")
+    parser.add_argument("--allow-claude", action="store_true", help="문맥 모드에서 본문을 Haiku 게이트로 전송 허용")
+    parser.add_argument("--allow-search", action="store_true", help="문맥 모드에서 선별된 검색어의 외부 전송 허용")
     args = parser.parse_args()
+
+    if args.context:
+        from contextlib import redirect_stdout
+        from pipeline.context_analysis import analyze_text
+
+        if args.source or not (args.text or "").strip() or len(args.text) > 4000:
+            parser.error("--context에는 --text로 1~4000자의 본문만 입력하세요.")
+        if args.use_llm or args.use_rag or (args.allow_search and args.skip_verify):
+            parser.error("문맥 모드의 전송 옵션을 확인하세요.")
+        with redirect_stdout(sys.stderr):
+            result = analyze_text(args.text, allow_claude=args.allow_claude, allow_search=args.allow_search)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
+    if args.allow_search or args.allow_claude:
+        parser.error("이 옵션은 --context 모드에서만 사용합니다.")
 
     source = args.text or args.source
     if not source:

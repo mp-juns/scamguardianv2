@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db import repository
-from pipeline.runner import ScamGuardianPipeline
+from pipeline.context_analysis import analyze_text
 from platform_layer.middleware import PlatformMiddleware
 
 from . import (
@@ -165,9 +165,9 @@ def create_app() -> FastAPI:
 
         log.info("모델 워밍업 시작 (콜드스타트 방지)...")
         try:
-            pipeline = ScamGuardianPipeline()
-            pipeline.analyze("워밍업 테스트", skip_verification=True, use_llm=True, use_rag=False)
-            # 위 analyze 는 skip_verification=True 라 Phase 4 가 안 돌고 SBERT 가 cold 상태로 남음.
+            # Never send a warm-up prompt to a paid provider.
+            analyze_text("워밍업 테스트")
+            # 기본 텍스트 경로에서는 검색을 호출하지 않으므로 SBERT는 별도로 로드한다.
             # 실제 사기 케이스 첫 요청에서 ~6s cold start 가 터지므로 여기서 미리 로드.
             from pipeline import verifier as _verifier
             _verifier._get_sbert_model()

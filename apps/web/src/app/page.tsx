@@ -2,13 +2,16 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 
 import { auth } from "../auth";
+import ContextHome from "./ContextHome";
+import { contextCapabilities } from "./api/_lib/backend";
 import EntryGate from "./EntryGate";
 import HomeClient from "./HomeClient";
 import { GUEST_COOKIE, GUEST_VALUE } from "./guest";
 
 // 홈 진입점 — 로그인 세션도, 비회원 쿠키도 없으면 선택 게이트.
-// 둘 중 하나라도 있으면 기존 랜딩(HomeClient) 렌더.
-export default async function Home() {
+export default async function Home({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await auth();
   const store = await cookies();
   const isGuest = store.get(GUEST_COOKIE)?.value === GUEST_VALUE;
@@ -17,7 +20,11 @@ export default async function Home() {
     return <EntryGate />;
   }
 
-  // 여기 도달 = 로그인 세션 또는 비회원 쿠키. 로그인 안 했으면 비회원.
+  const params = await searchParams;
+  if (params.view !== "legacy" && params.demo !== "content") {
+    return <ContextHome isGuest={!session?.user?.email} capabilities={await contextCapabilities()} />;
+  }
+
   return (
     <Suspense fallback={null}>
       <HomeClient isGuest={!session?.user?.email} />

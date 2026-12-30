@@ -100,8 +100,34 @@ export async function adminAuthHeader(): Promise<
   return { ok: true, headers: { "X-Admin-Token": adminToken, "X-Admin-Email": email } };
 }
 
+// A legacy backend can ignore unknown request fields and call its own LLM.
+// Check a text-free capability endpoint before forwarding the context request.
+export async function contextCapabilities() {
+  try {
+    const headers: Record<string, string> = {};
+    if (INTERNAL_API_KEY) headers.Authorization = `Bearer ${INTERNAL_API_KEY}`;
+    const response = await fetch(buildUrl("/api/context-capabilities"), {
+      headers, cache: "no-store", signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    if (data.mode !== "context" || typeof data.claude_enabled !== "boolean"
+      || typeof data.search_enabled !== "boolean") return null;
+    return { claude: data.claude_enabled as boolean, search: data.search_enabled as boolean };
+  } catch {
+    return null;
+  }
+}
+
 export async function proxyJsonRequest(request: Request, path: string) {
   const body = await request.text();
+  if (path === "/api/analyze" && parseJsonSafely(body)?.mode === "context"
+      && !(await contextCapabilities())) {
+    return NextResponse.json(
+      { detail: "문맥 분석 서버를 확인할 수 없어 입력 전송을 중단했습니다." },
+      { status: 503 },
+    );
+  }
   const targetUrl = buildUrl(path);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
 

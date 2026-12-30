@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StrictBool, model_validator
 
 from pipeline.config import CONTENT_LABELS, GATE_SCAM_ATTEMPT, SAMPLE_KINDS
 
 
 class AnalyzeRequest(BaseModel):
+    mode: Literal["legacy", "context"] = "legacy"
+    allow_claude: StrictBool = False
+    allow_search: StrictBool = False
+
+    @model_validator(mode="after")
+    def validate_text_mode(self):
+        if self.mode == "context":
+            if self.source is not None or not (self.text or "").strip() or len(self.text) > 4000:
+                raise ValueError("context 모드에는 원문 text만 1~4000자로 입력하세요.")
+            if self.deep or self.use_rag:
+                raise ValueError("context 모드에서는 deep과 use_rag를 사용하지 않습니다.")
+        return self
+
     source: str | None = None
     text: str | None = None
     whisper_model: str = Field(

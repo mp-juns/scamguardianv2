@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
+/* Keep the account widget outside the reading column while scrolling. */
+@media (max-width: 1120px) {
+  body:has(#context-home) > .fixed.top-4 { position: absolute; }
+}
+
 :root {
+  --font-geist-sans: Geist, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
   --background: #ffffff;
   --foreground: #171717;
 }

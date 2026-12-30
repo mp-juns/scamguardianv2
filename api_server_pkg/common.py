@@ -305,6 +305,14 @@ def _apply_gate_safety_net(report_dict: dict, gate_result) -> None:
 
 
 def run_pipeline(payload: AnalyzeRequest) -> dict:
+    if payload.mode == "context":
+        from pipeline.context_analysis import analyze_text
+        return analyze_text(
+            payload.text,
+            allow_claude=payload.allow_claude,
+            allow_search=payload.allow_search and not payload.skip_verification,
+        )
+
     normalized_payload = AnalyzeRequest(
         source=payload.source,
         text=payload.text,

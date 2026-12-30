@@ -35,10 +35,17 @@ def _record_cost(model, message):
 
 def route(text: str) -> str:
     """Only a complete, strictly typed non-claim response can skip verification."""
-    if (not enabled() or not os.getenv("ANTHROPIC_API_KEY", "").strip()
-            or os.getenv("SCAMGUARDIAN_LLM_ENABLED", "1") != "1"
-            or not text.strip() or len(text) > gate.GATE_INPUT_MAX_CHARS):
-        return "UNCERTAIN"
+    return decision(text)[0]
+
+
+def decision(text: str) -> tuple[str, str]:
+    """Keep skipped, failed and valid uncertainty separate."""
+    if not enabled() or os.getenv("SCAMGUARDIAN_LLM_ENABLED", "1") != "1":
+        return "UNCERTAIN", "disabled"
+    if not os.getenv("ANTHROPIC_API_KEY", "").strip():
+        return "UNCERTAIN", "not_configured"
+    if not text.strip() or len(text) > gate.GATE_INPUT_MAX_CHARS:
+        return "UNCERTAIN", "uncertain"
     try:
         model = gate._model_name()
         client = gate._get_client().with_options(timeout=8.0, max_retries=0)
@@ -50,13 +57,13 @@ def route(text: str) -> str:
         _record_cost(model, message)
         if (message.stop_reason != "end_turn" or len(message.content) != 1
                 or message.content[0].type != "text"):
-            return "UNCERTAIN"
+            return "UNCERTAIN", "failed"
         # Preserve duplicate keys. Arrays cannot impersonate an object of tuples.
         pairs = json.loads(message.content[0].text, object_pairs_hook=list)
         for value in _ROUTES:
             if pairs == [("route", value)]:
-                return value
+                return value, "uncertain" if value == "UNCERTAIN" else "completed"
     except Exception:
         # Never log upstream exception bodies, which may contain the transcript.
-        return "UNCERTAIN"
-    return "UNCERTAIN"
+        return "UNCERTAIN", "failed"
+    return "UNCERTAIN", "failed"

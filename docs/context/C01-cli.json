@@ -1,0 +1,85 @@
+{
+  "mode": "context",
+  "text": "할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",
+  "gate": {
+    "bucket": "basic",
+    "source": "finetuned",
+    "route": "UNCERTAIN",
+    "limit": 8,
+    "claude_status": "not_requested",
+    "model": null
+  },
+  "phases": [
+    {
+      "phase": 1,
+      "name": "콘텐츠와 검증 경로",
+      "status": "completed",
+      "detail": "검증 후보 상한 8개 · 기본 규칙 상시 적용"
+    },
+    {
+      "phase": 2,
+      "name": "문맥과 검토 대상",
+      "status": "partial",
+      "detail": "요소 2개 · 의미 관계 추출 미구현"
+    },
+    {
+      "phase": 3,
+      "name": "규칙과 외부 근거",
+      "status": "partial",
+      "detail": "기본 규칙 실행 · 생성 질의 0개"
+    },
+    {
+      "phase": 4,
+      "name": "신호 통합",
+      "status": "completed",
+      "detail": "중복 제거 후 0개"
+    },
+    {
+      "phase": 5,
+      "name": "근거 구조화",
+      "status": "completed",
+      "detail": "원문 위치와 판단 기준을 구분해 표시"
+    }
+  ],
+  "targets": [
+    {
+      "text": "할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",
+      "start": 0,
+      "end": 73
+    }
+  ],
+  "entities": [
+    {
+      "text": "7일 후",
+      "label": "날짜 또는 기간",
+      "source": "extractor",
+      "start": 8,
+      "end": 12
+    },
+    {
+      "text": "지난 1월",
+      "label": "날짜 또는 기간",
+      "source": "extractor",
+      "start": 14,
+      "end": 19
+    }
+  ],
+  "modules": {
+    "classifier": "skipped",
+    "gliner": "completed",
+    "text_rules": "completed"
+  },
+  "relations": [],
+  "relation_status": "not_implemented",
+  "external": {
+    "status": "no_query",
+    "queries": [],
+    "stance": "not_assessed"
+  },
+  "signals": [],
+  "limitations": [
+    "문장 구간은 읽기 단위입니다. 개별 명제와 수치·시점의 의미 관계는 자동 복원하지 않습니다.",
+    "검색 결과는 확인 후보입니다. 주장에 대한 지지·반박을 자동 판정하지 않습니다.",
+    "미검출은 안전이나 사실성을 보증하지 않습니다. 근거를 직접 확인하세요."
+  ]
+}

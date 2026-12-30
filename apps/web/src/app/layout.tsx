@@ -1,21 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AccountNav from "./AccountNav";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "ScamGuardian",
-  description: "텍스트와 유튜브 URL에서 스캠 위험 신호를 보여주는 웹 대시보드",
+  title: "ScamGuardian · 문맥 위험 신호 탐색",
+  description: "텍스트 속 확인할 요소와 위험 신호, 신호별 근거와 검증 범위를 살펴보세요.",
 };
 
 export default function RootLayout({
@@ -26,7 +15,7 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col">
         <AccountNav />

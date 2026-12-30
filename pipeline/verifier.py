@@ -316,7 +316,7 @@ def _hit_in_sa_domains(organic_items: list[dict[str, Any]]) -> bool:
 # 엔티티 유형별 검증 전략
 # ──────────────────────────────────────────────
 
-def _verify_company(entity: Entity, all_entities: list[Entity]) -> list[VerificationResult]:
+def _verify_company(entity: Entity, all_entities: list[Entity], *, search=None) -> list[VerificationResult]:
     """회사명 검증: 사업자등록 + 금감원 등록 + 스캠 신고"""
     results: list[VerificationResult] = []
     name = entity.text
@@ -331,7 +331,7 @@ def _verify_company(entity: Entity, all_entities: list[Entity]) -> list[Verifica
 
     queries = [q1, q2] + ([q3] if q3 else [])
     with ThreadPoolExecutor(max_workers=len(queries)) as ex:
-        futures = {ex.submit(_serper_search, q): q for q in queries}
+        futures = {ex.submit(search or _serper_search, q): q for q in queries}
         search_results = {}
         for f in as_completed(futures):
             search_results[futures[f]] = f.result()
@@ -370,10 +370,10 @@ def _verify_company(entity: Entity, all_entities: list[Entity]) -> list[Verifica
     return results
 
 
-def _verify_phone(entity: Entity) -> list[VerificationResult]:
+def _verify_phone(entity: Entity, *, search=None) -> list[VerificationResult]:
     """전화번호 검증: 스캠 신고 이력"""
     q = f'"{entity.text}" 사기 OR 스캠 OR 피싱 OR 신고'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     snippets = _extract_snippets(sr)
     return [VerificationResult(
         entity=entity,
@@ -386,11 +386,11 @@ def _verify_phone(entity: Entity) -> list[VerificationResult]:
     )]
 
 
-def _verify_website(entity: Entity) -> list[VerificationResult]:
+def _verify_website(entity: Entity, *, search=None) -> list[VerificationResult]:
     """웹사이트 검증: 피싱 신고"""
     domain = entity.text.replace("http://", "").replace("https://", "").split("/")[0]
     q = f'site:{domain} 사기 OR 피싱 OR 스캠'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     snippets = _extract_snippets(sr)
     return [VerificationResult(
         entity=entity,
@@ -403,10 +403,10 @@ def _verify_website(entity: Entity) -> list[VerificationResult]:
     )]
 
 
-def _verify_account(entity: Entity) -> list[VerificationResult]:
+def _verify_account(entity: Entity, *, search=None) -> list[VerificationResult]:
     """계좌번호 검증: 스캠 신고 이력"""
     q = f'"{entity.text}" 사기 OR 보이스피싱 OR 신고'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     snippets = _extract_snippets(sr)
     return [VerificationResult(
         entity=entity,
@@ -419,10 +419,10 @@ def _verify_account(entity: Entity) -> list[VerificationResult]:
     )]
 
 
-def _verify_certification(entity: Entity) -> list[VerificationResult]:
+def _verify_certification(entity: Entity, *, search=None) -> list[VerificationResult]:
     """인증/보증 기관 검증: 실제 존재 여부"""
     q = f'"{entity.text}" 공식 사이트'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     return [VerificationResult(
         entity=entity,
         query=q,
@@ -434,10 +434,10 @@ def _verify_certification(entity: Entity) -> list[VerificationResult]:
     )]
 
 
-def _verify_impersonated_agency(entity: Entity) -> list[VerificationResult]:
+def _verify_impersonated_agency(entity: Entity, *, search=None) -> list[VerificationResult]:
     """사칭 기관 검증: 공식 전화번호 대조"""
     q = f'"{entity.text}" 공식 대표번호'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     return [VerificationResult(
         entity=entity,
         query=q,
@@ -475,10 +475,10 @@ def _verify_personal_info(entity: Entity) -> list[VerificationResult]:
     )]
 
 
-def _verify_medical_claim(entity: Entity) -> list[VerificationResult]:
+def _verify_medical_claim(entity: Entity, *, search=None) -> list[VerificationResult]:
     """의료 효능 주장 검증: 식약처 인증 여부"""
     q = f'"{entity.text}" site:mfds.go.kr'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     return [VerificationResult(
         entity=entity,
         query=q,
@@ -490,10 +490,10 @@ def _verify_medical_claim(entity: Entity) -> list[VerificationResult]:
     )]
 
 
-def _verify_exchange(entity: Entity) -> list[VerificationResult]:
+def _verify_exchange(entity: Entity, *, search=None) -> list[VerificationResult]:
     """거래소 검증: 실제 등록 거래소인지 확인"""
     q = f'"{entity.text}" 가상자산 거래소 등록'
-    sr = _serper_search(q)
+    sr = (search or _serper_search)(q)
     return [VerificationResult(
         entity=entity,
         query=q,
@@ -552,7 +552,7 @@ def detect_rule_signals(entities: list[Entity]) -> list[VerificationResult]:
     return results
 
 
-def verify(entities: list[Entity], scam_type: str, transcript: str) -> list[VerificationResult]:
+def verify(entities: list[Entity], scam_type: str, transcript: str, *, search=None) -> list[VerificationResult]:
     """
     추출된 엔티티 리스트를 **Serper 기반** 교차 검증한다.
     엔티티별 검증을 병렬로 실행하여 속도를 높인다.
@@ -575,10 +575,10 @@ def verify(entities: list[Entity], scam_type: str, transcript: str) -> list[Veri
     def _verify_entity(entity: Entity) -> list[VerificationResult]:
         label = entity.label
         if label in _COMPANY_LABELS:
-            return _verify_company(entity, entities)
+            return _verify_company(entity, entities, search=search)
         verify_fn = _SERPER_VERIFY_DISPATCH.get(label)
         if verify_fn is not None:
-            return verify_fn(entity)
+            return verify_fn(entity, search=search)
         return []
 
     with ThreadPoolExecutor(max_workers=SERPER_MAX_CONCURRENT) as executor:
@@ -603,10 +603,10 @@ def verify(entities: list[Entity], scam_type: str, transcript: str) -> list[Veri
             q_c = _build_query_c(speaker_name, amount_or_investment, claim_keyword)
 
             with ThreadPoolExecutor(max_workers=SERPER_MAX_CONCURRENT) as executor:
-                f_profile = executor.submit(_serper_search, q_profile, 5)
-                f_a = executor.submit(_serper_search, q_a, 10)
-                f_b = executor.submit(_serper_search, q_b, 10)
-                f_c = executor.submit(_serper_search, q_c, 10)
+                f_profile = executor.submit(search or _serper_search, q_profile, 5)
+                f_a = executor.submit(search or _serper_search, q_a, 10)
+                f_b = executor.submit(search or _serper_search, q_b, 10)
+                f_c = executor.submit(search or _serper_search, q_c, 10)
 
                 sr_profile = f_profile.result()
                 sr_a = f_a.result()

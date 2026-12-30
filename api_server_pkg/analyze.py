@@ -19,11 +19,22 @@ from .models import AnalyzeRequest
 router = APIRouter()
 
 
+@router.get("/api/context-capabilities", tags=["Public"])
+def context_capabilities():
+    """Text-only mode support and effective provider switches. Never returns keys."""
+    from pipeline.context_analysis import capabilities
+    return capabilities()
+
+
 @router.post(
     "/api/analyze",
     tags=["Public"],
     summary="텍스트·URL 분석 — 위험 신호 검출 (Signal Detection)",
     description=(
+        "**텍스트 연구 모드** — mode=context, text(최대 4,000자). 원문 구간과 5단계 결과를 "
+        "phases, gate, targets, entities, relations, external, signals, limitations로 반환합니다. "
+        "allow_claude와 allow_search는 기본 false이며 검색은 skip_verification=false도 필요합니다. "
+        "아래는 mode 생략 시 사용하는 기존 경로입니다.\n\n"
         "ScamGuardian 의 메인 검출 엔드포인트. 한국어 텍스트 또는 URL/YouTube/음성·영상·이미지·PDF 파일 경로를 받아 "
         "Phase 0 (안전성) → Phase 0.5 (sandbox) → Phase 1 (STT/OCR) → Phase 2-5 (분류·추출·검증·검출) "
         "전체 파이프라인을 수행한다.\n\n"
@@ -82,13 +93,7 @@ router = APIRouter()
 async def analyze(payload: AnalyzeRequest, request: Request) -> dict:
     log = logging.getLogger("api_analyze")
     source = resolve_source(payload)
-    log.info(
-        "/api/analyze 요청 (검출 모드):\n"
-        "  source: %s\n"
-        "  whisper_model: %s, skip_verification: %s, use_llm: true(강제), use_rag: %s",
-        source[:100], payload.whisper_model, payload.skip_verification,
-        payload.use_rag,
-    )
+    log.info("/api/analyze mode=%s length=%d", payload.mode, len(source))
     from platform_layer import abuse_guard as _ag
     key_id = getattr(request.state, "api_key_id", None)
     user_id = request.headers.get("x-user-id", "").strip() or None
@@ -98,7 +103,7 @@ async def analyze(payload: AnalyzeRequest, request: Request) -> dict:
     if _ag.detect_prompt_injection(source):
         if user_id:
             _ag.force_block(user_id)  # 식별되면 즉시 차단(누적 무관)
-        log.warning("/api/analyze 프롬프트 인젝션 차단: %s", source[:120])
+        log.warning("/api/analyze 프롬프트 인젝션 차단")
         raise HTTPException(
             status_code=423,
             detail={
@@ -132,6 +137,9 @@ async def analyze(payload: AnalyzeRequest, request: Request) -> dict:
         log.warning("/api/analyze 환경 오류: %s", exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
+        if payload.mode == "context":
+            log.error("context analysis failed: %s", type(exc).__name__)
+            raise HTTPException(status_code=500, detail="분석 처리 실패") from exc
         log.error("/api/analyze 서버 오류: %s", exc, exc_info=True)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 

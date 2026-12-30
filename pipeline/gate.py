@@ -355,7 +355,7 @@ def _news_edu_fast_path(text: str) -> GateResult | None:
     )
 
 
-def classify_gate(text: str) -> GateResult:
+def classify_gate(text: str, *, local_only: bool = False) -> GateResult:
     """입력 콘텐츠를 Stage 1 게이트 bucket 으로 분류한다.
 
     fast-path 우선순위:
@@ -401,6 +401,8 @@ def classify_gate(text: str) -> GateResult:
     finetuned = _classify_finetuned(stripped)
     if finetuned is not None:
         return finetuned
+    if local_only:
+        return GateResult(bucket=GATE_UNDETERMINED, source="fallback")
 
     model = _model_name()
     try:

@@ -284,6 +284,12 @@ export default function HomeClient({
             )}
           </div>
 
+          {!demoMode && (
+            <p className="mb-4 text-sm leading-6 text-[#4e5968]">
+              기존 분석은 서버 설정에 따라 외부 모델과 검색 서비스를 사용합니다.{" "}
+              <Link href="/" className="text-blue-700 underline">문맥 분석으로 돌아가기</Link>
+            </p>
+          )}
           {mode === null ? (
             <div className="flex flex-col gap-3.5">
               <div className="mb-1">
