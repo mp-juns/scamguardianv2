@@ -1,5 +1,32 @@
 # 텍스트 분석 경로와 검산 방법
 
+## P53·P54 실험 — 같은 6문장을 어느 단계까지 검토했나
+
+[6문장과 대조 2건 비교표](../experiments/P54_claude_gate/comparison.csv) · [P53 코드·입력·검산](../experiments/P53_integration/README.md) · [P54 코드·응답·검산](../experiments/P54_claude_gate/README.md)
+
+공정위·소비자원 조사에서 시점과 비율의 연결을 바꾼 [동일한 6문장](../experiments/P53_integration/run/inputs.json)을 사용했다. **검증기 진입**과 **검토하라는 게이트 응답**을 따로 집계했다.
+
+| 조건 | 동일 6문장 결과 | 실제 검색과 후속 처리 |
+|---|---|---|
+| [P53 기존 게이트 ON](../experiments/P53_integration/evidence/cases.csv) | 검증기 진입 **0/6** | 게이트가 검증 생략, 질의 0개 |
+| [P53 경로 제어 OFF · 심층 분석](../experiments/P53_integration/run/) | 게이트의 경로 제어를 우회해 검증기 진입 **6/6** | 날짜·기간만 추출해 질의 0개, 검색 요청 0회 |
+| [P54 Claude Haiku 단독](../experiments/P54_claude_gate/live/response.json) | **6/6** 검토 요청(VERIFY), 인사·감상 대조 **2/2** 제외 | [8개 입력 한 배치 1회](../experiments/P54_claude_gate/live/receipt.json). 후속 검증·검색·신호 생성 미실행 |
+
+P53은 로컬 12건에서 외부 호출과 검출 신호 모두 0건이었다. P54는 검토 필요성만 확인했다. 전체 파이프라인의 정확도, 검색 성능이나 기만 검출 효과는 미입증이다. 과거 콘텐츠 유형 게이트의 **97.9%**는 당시 분류 평가의 보존 기록이며 이 비교에 적용하지 않는다.
+
+이후 [웹 점검 3건](../docs/context.md#실제-확인-범위)은 C01·C02·C05의 입력과 JSON 출력을 확인했다. 웹에서는 외부 검색을 요청하지 않았다. [공개 사본의 고정 출처](https://github.com/mp-juns/ContextualDeception/tree/faee4ca4d5833095d1debc96f04efa3c6bc86303/experiments)
+
+### 저장 결과 검산
+
+저장소 루트에서 실행한다. 네트워크나 모델 호출 없이 입력 순서, 원시 출력, 비교표, 체크섬과 게이트 응답 처리 규칙을 검사한다.
+
+```bash
+python3 -B experiments/P53_integration/verify53.py
+python3 -B experiments/P54_claude_gate/verify54.py
+(cd experiments/P53_integration && sha256sum -c SHA256SUMS)
+(cd experiments/P54_claude_gate && python3 -B -m unittest -q test_gate54 && python3 -B probe54.py --check && sha256sum -c SHA256SUMS)
+```
+
 ## 무엇을 검증했나
 
 논문 인쇄 1–4쪽의 연구 범위, 17–23쪽의 신호 정의와 여섯 요구사항, 24–29쪽의 다섯 논리 단계, 29–38쪽의 평가·한계를 기준으로 구성했다. 원래 논문의 LLM 보완 경로와 이번 텍스트 모드는 구별한다. 사용자 요청에 따라 새 모드에서 생성형 모델의 역할은 검증 필요성 게이트로 제한했다.

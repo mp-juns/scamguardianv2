@@ -1,0 +1,190 @@
+{
+  "case": "06_ON",
+  "id": "C06",
+  "input_sha256": "88d0fcc5c3d0c0a5ca03898724fb9465d94972336befe98d8778060c1c359da9",
+  "deep": false,
+  "utc": "2026-12-30T04:25:19.573896+00:00",
+  "report": {
+    "source": "할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",
+    "transcript_preview": "할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",
+    "scam_type": "",
+    "classification_confidence": 0.0,
+    "is_uncertain": true,
+    "scam_type_source": "classifier",
+    "scam_type_reason": "",
+    "scam_type_classifier": "",
+    "scam_type_classifier_confidence": 0.0,
+    "scam_category": "",
+    "scam_category_source": "",
+    "entities": [],
+    "detected_signals": [],
+    "summary": "위험 신호가 검출되지 않았습니다.",
+    "disclaimer": "ScamGuardian 은 사기 판정을 내리지 않습니다. 위 검출 신호의 학술·법적 근거를 참고해 통합 기업의 자체 판정 logic 으로 결정하세요.",
+    "signal_groups": [],
+    "verification_count": 0,
+    "reference_checks": [],
+    "llm_assessment": null,
+    "rag_context": null,
+    "safety_check": null,
+    "sandbox_check": null,
+    "apk_static_check": null,
+    "apk_bytecode_check": null,
+    "apk_dynamic_check": null
+  },
+  "identical_report": true,
+  "input_unchanged": true,
+  "status": "complete",
+  "seconds": 0.11791354500002171,
+  "events": [
+    {
+      "method": "transcribe",
+      "seconds": 1.8901000032656157e-05,
+      "text_sha": "88d0fcc5c3d0c0a5ca03898724fb9465d94972336befe98d8778060c1c359da9"
+    },
+    {
+      "method": "_extract_by_rules",
+      "seconds": 3.8130999996610626e-05,
+      "value": []
+    },
+    {
+      "method": "_extract_by_gliner",
+      "seconds": 0.09740295299997115,
+      "value": [
+        {
+          "text": "7일 후",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 8,
+          "end": 12,
+          "source": "extractor"
+        },
+        {
+          "text": "지난 1월",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 14,
+          "end": 19,
+          "source": "extractor"
+        }
+      ]
+    },
+    {
+      "method": "extract",
+      "seconds": 0.09749108500000148,
+      "value": [
+        {
+          "text": "7일 후",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 8,
+          "end": 12,
+          "source": "extractor"
+        },
+        {
+          "text": "지난 1월",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 14,
+          "end": 19,
+          "source": "extractor"
+        }
+      ]
+    },
+    {
+      "method": "classify_gate",
+      "seconds": 0.11615301199998385,
+      "value": {
+        "bucket": "normal",
+        "confidence": 0.9999958276748657,
+        "source": "finetuned",
+        "model": ".scamguardian/training_sessions/GATE_SESSION/output/checkpoint-5610"
+      }
+    },
+    {
+      "method": "detect_text_risk_signals",
+      "seconds": 4.461099996433404e-05,
+      "value": []
+    },
+    {
+      "method": "detect_rule_signals",
+      "seconds": 1.499999996212864e-06,
+      "value": []
+    },
+    {
+      "method": "classify",
+      "seconds": 0.11705320899994831,
+      "value": {
+        "scam_type": "스미싱",
+        "confidence": 0.9980632662773132,
+        "all_scores": {
+          "스미싱": 0.9980632662773132,
+          "기관 사칭": 0.0016393705736845732,
+          "대출 사기": 0.00028681609546765685,
+          "코인 사기": 4.620109848474385e-06,
+          "중고거래 사기": 3.4872057312895777e-06,
+          "투자 사기": 2.0851373392360983e-06,
+          "로맨스 스캠": 1.5203275438580022e-07,
+          "취업·알바 사기": 1.0795303495569897e-07,
+          "메신저 피싱": 5.058123164758399e-08
+        },
+        "is_uncertain": true
+      }
+    },
+    {
+      "method": "detect",
+      "seconds": 5.576199998813536e-05,
+      "report_sha": "58eb39b0ead2bb3a6029c86af91b2d5682b79778e233ccfd803b6bbf9e3b2c3e"
+    }
+  ],
+  "counts": {
+    "serper": 0,
+    "anthropic": 0
+  },
+  "steps": [
+    {
+      "name": "STT",
+      "duration_ms": 0.0,
+      "detail": {
+        "source_type": "text",
+        "text_length": 73
+      }
+    },
+    {
+      "name": "추출",
+      "duration_ms": 97.5,
+      "detail": {
+        "entity_count": 2
+      }
+    },
+    {
+      "name": "Gate",
+      "duration_ms": 116.4,
+      "detail": {
+        "bucket": "normal",
+        "source": "finetuned",
+        "deep": false
+      }
+    },
+    {
+      "name": "분류",
+      "duration_ms": 117.1,
+      "detail": {
+        "scam_type": "스미싱",
+        "confidence": 0.9980632662773132
+      }
+    },
+    {
+      "name": "전체",
+      "duration_ms": 117.8,
+      "detail": null
+    }
+  ],
+  "bucket": "normal",
+  "gate_source": "finetuned",
+  "gate_confidence": 0.9999958276748657,
+  "profile": {
+    "run_scam_type": false,
+    "serper_max_entities": 0,
+    "use_llm": false
+  }
+}

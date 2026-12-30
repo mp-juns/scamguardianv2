@@ -1,0 +1,20 @@
+UTC 2026-12-30 04:24:49
+KST 2026-12-30 13:24:49
+$ "$A" -Bu "$D/local53.py" --once
+P53 READY 2026-12-30T04:24:54.731244+00:00 NVIDIA GeForce RTX 5070 Ti 3d4e342e4d45afc9ec483be095095b4ca015b04a
+head gate 2 [True, True]
+head classifier 2 [True, True]
+START 2026-12-30T04:25:02.852179+00:00 6 pairs, original texts; ON=deep False, OFF=deep True
+ACTUAL 01_ON complete normal finetuned entities 0 Serper 0 signals 0 15.571 s
+ACTUAL 01_OFF complete normal finetuned entities 2 Serper 0 signals 0 0.113 s
+ACTUAL 02_ON complete normal finetuned entities 0 Serper 0 signals 0 0.1 s
+ACTUAL 02_OFF complete normal finetuned entities 2 Serper 0 signals 0 0.135 s
+ACTUAL 03_ON complete normal finetuned entities 0 Serper 0 signals 0 0.095 s
+ACTUAL 03_OFF complete normal finetuned entities 2 Serper 0 signals 0 0.165 s
+ACTUAL 04_ON complete normal finetuned entities 0 Serper 0 signals 0 0.096 s
+ACTUAL 04_OFF complete normal finetuned entities 2 Serper 0 signals 0 0.143 s
+ACTUAL 05_ON complete normal finetuned entities 0 Serper 0 signals 0 0.1 s
+ACTUAL 05_OFF complete normal finetuned entities 2 Serper 0 signals 0 0.166 s
+ACTUAL 06_ON complete normal finetuned entities 0 Serper 0 signals 0 0.118 s
+ACTUAL 06_OFF complete normal finetuned entities 2 Serper 0 signals 0 0.122 s
+P53 END 2026-12-30T04:25:20.760275+00:00 12 calls to analyze; proof af6b0d4ea29cf8ee5e105cc64899fe3efeb7264b2d8e75ef4f0479aa526199fa

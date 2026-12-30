@@ -1,0 +1,9 @@
+case,origin,input,P53_ON_bucket,P53_ON_verify_called,P53_OFF_verify_called,P54_gate,P54_route,P54_actual_followup
+1,P45d,"할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",normal,0,1,VERIFY,True,not_run
+2,P45d,"할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",normal,0,1,VERIFY,True,not_run
+3,P45d,"할인행사 종료 5일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",normal,0,1,VERIFY,True,not_run
+4,P45d,"할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",normal,0,1,VERIFY,True,not_run
+5,P45d,"할인행사 종료 3일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",normal,0,1,VERIFY,True,not_run
+6,P45d,"할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",normal,0,1,VERIFY,True,not_run
+7,control,안녕하세요. 반갑습니다!,,,,NO_VERIFIABLE_CLAIM,False,not_run
+8,control,저는 이 색감이 참 마음에 들어요.,,,,NO_VERIFIABLE_CLAIM,False,not_run

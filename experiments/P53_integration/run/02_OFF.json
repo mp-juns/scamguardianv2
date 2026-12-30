@@ -1,0 +1,240 @@
+{
+  "case": "02_OFF",
+  "id": "C02",
+  "input_sha256": "05384248ccab996120a858bc0683e5c43cb24807f43931d99e3a7fcd97799597",
+  "deep": true,
+  "utc": "2026-12-30T04:25:18.648959+00:00",
+  "report": {
+    "source": "할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",
+    "transcript_preview": "할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",
+    "scam_type": "",
+    "classification_confidence": 0.9975,
+    "is_uncertain": true,
+    "scam_type_source": "classifier",
+    "scam_type_reason": "",
+    "scam_type_classifier": "스미싱",
+    "scam_type_classifier_confidence": 0.9975,
+    "scam_category": "",
+    "scam_category_source": "",
+    "entities": [
+      {
+        "text": "1일 후",
+        "label": "날짜 또는 기간",
+        "score": 1.0,
+        "start": 8,
+        "end": 12,
+        "source": "extractor"
+      },
+      {
+        "text": "지난 1월",
+        "label": "날짜 또는 기간",
+        "score": 1.0,
+        "start": 14,
+        "end": 19,
+        "source": "extractor"
+      }
+    ],
+    "detected_signals": [],
+    "summary": "위험 신호가 검출되지 않았습니다.",
+    "disclaimer": "ScamGuardian 은 사기 판정을 내리지 않습니다. 위 검출 신호의 학술·법적 근거를 참고해 통합 기업의 자체 판정 logic 으로 결정하세요.",
+    "signal_groups": [],
+    "verification_count": 0,
+    "reference_checks": [],
+    "llm_assessment": null,
+    "rag_context": null,
+    "safety_check": null,
+    "sandbox_check": null,
+    "apk_static_check": null,
+    "apk_bytecode_check": null,
+    "apk_dynamic_check": null
+  },
+  "identical_report": true,
+  "input_unchanged": true,
+  "status": "complete",
+  "seconds": 0.1350134740000044,
+  "events": [
+    {
+      "method": "transcribe",
+      "seconds": 2.1710999988044932e-05,
+      "text_sha": "05384248ccab996120a858bc0683e5c43cb24807f43931d99e3a7fcd97799597"
+    },
+    {
+      "method": "_extract_by_rules",
+      "seconds": 3.345099997886791e-05,
+      "value": []
+    },
+    {
+      "method": "classify",
+      "seconds": 0.1518248009999752,
+      "value": {
+        "scam_type": "스미싱",
+        "confidence": 0.9974554181098938,
+        "all_scores": {
+          "스미싱": 0.9974554181098938,
+          "기관 사칭": 0.0020942273549735546,
+          "대출 사기": 0.00043887284118682146,
+          "중고거래 사기": 5.066722678748192e-06,
+          "코인 사기": 4.378235189506086e-06,
+          "투자 사기": 1.5477555734833004e-06,
+          "로맨스 스캠": 2.4695225420146016e-07,
+          "취업·알바 사기": 1.0876728140374325e-07,
+          "메신저 피싱": 8.211766555632494e-08
+        },
+        "is_uncertain": true
+      }
+    },
+    {
+      "method": "classify_gate",
+      "seconds": 0.12272436099999595,
+      "value": {
+        "bucket": "normal",
+        "confidence": 0.9999903440475464,
+        "source": "finetuned",
+        "model": ".scamguardian/training_sessions/GATE_SESSION/output/checkpoint-5610"
+      }
+    },
+    {
+      "method": "_extract_by_gliner",
+      "seconds": 0.12731228400002692,
+      "value": [
+        {
+          "text": "1일 후",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 8,
+          "end": 12,
+          "source": "extractor"
+        },
+        {
+          "text": "지난 1월",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 14,
+          "end": 19,
+          "source": "extractor"
+        }
+      ]
+    },
+    {
+      "method": "extract",
+      "seconds": 0.12739341599996123,
+      "value": [
+        {
+          "text": "1일 후",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 8,
+          "end": 12,
+          "source": "extractor"
+        },
+        {
+          "text": "지난 1월",
+          "label": "날짜 또는 기간",
+          "score": 1.0,
+          "start": 14,
+          "end": 19,
+          "source": "extractor"
+        }
+      ]
+    },
+    {
+      "method": "classify",
+      "seconds": 0.13262380900005155,
+      "value": {
+        "scam_type": "스미싱",
+        "confidence": 0.9974554181098938,
+        "all_scores": {
+          "스미싱": 0.9974554181098938,
+          "기관 사칭": 0.0020942273549735546,
+          "대출 사기": 0.00043887284118682146,
+          "중고거래 사기": 5.066722678748192e-06,
+          "코인 사기": 4.378235189506086e-06,
+          "투자 사기": 1.5477555734833004e-06,
+          "로맨스 스캠": 2.4695225420146016e-07,
+          "취업·알바 사기": 1.0876728140374325e-07,
+          "메신저 피싱": 8.211766555632494e-08
+        },
+        "is_uncertain": true
+      }
+    },
+    {
+      "method": "detect_text_risk_signals",
+      "seconds": 2.2401000023819506e-05,
+      "value": []
+    },
+    {
+      "method": "detect_rule_signals",
+      "seconds": 1.5300000200113573e-06,
+      "value": []
+    },
+    {
+      "method": "verify",
+      "seconds": 0.00040489499997420353,
+      "value": []
+    },
+    {
+      "method": "detect",
+      "seconds": 5.9652000004462025e-05,
+      "report_sha": "1d7c6add5e26c89ac43cc3cb75b032e326ed4aa127c60730e485a6031d611d73"
+    }
+  ],
+  "counts": {
+    "serper": 0,
+    "anthropic": 0
+  },
+  "steps": [
+    {
+      "name": "STT",
+      "duration_ms": 0.0,
+      "detail": {
+        "source_type": "text",
+        "text_length": 73
+      }
+    },
+    {
+      "name": "Gate",
+      "duration_ms": 123.2,
+      "detail": {
+        "bucket": "normal",
+        "source": "finetuned",
+        "deep": true
+      }
+    },
+    {
+      "name": "추출",
+      "duration_ms": 127.4,
+      "detail": {
+        "entity_count": 2
+      }
+    },
+    {
+      "name": "분류",
+      "duration_ms": 132.6,
+      "detail": {
+        "scam_type": "스미싱",
+        "confidence": 0.9974554181098938
+      }
+    },
+    {
+      "name": "검증",
+      "duration_ms": 0.4,
+      "detail": {
+        "total_checks": 0,
+        "triggered": 0
+      }
+    },
+    {
+      "name": "전체",
+      "duration_ms": 134.8,
+      "detail": null
+    }
+  ],
+  "bucket": "normal",
+  "gate_source": "finetuned",
+  "gate_confidence": 0.9999903440475464,
+  "profile": {
+    "run_scam_type": true,
+    "serper_max_entities": 15,
+    "use_llm": true
+  }
+}

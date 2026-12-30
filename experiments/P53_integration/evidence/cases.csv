@@ -1,0 +1,13 @@
+case,input,reference,gate,confidence,source,deep,retain_entities,time_expressions,explicit_time_rate_link,verify,search_status,query_count,URLs,evidence_support,raw_deep_class,final_class,signal_count,technical_error,seconds
+01_ON,"할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",refuted,normal,0.9999924898147583,finetuned,False,0,,not_emitted,0,gate_skipped,0,,not_assessed,미채택,,0,,15.570638
+01_OFF,"할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",refuted,normal,0.9999924898147583,finetuned,True,2,7일 후 / 지난 1월,not_emitted,1,no_eligible_query,0,,not_assessed,스미싱 (채택 보류),,0,,0.113384
+02_ON,"할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",supported,normal,0.9999903440475464,finetuned,False,0,,not_emitted,0,gate_skipped,0,,not_assessed,미채택,,0,,0.099606
+02_OFF,"할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",supported,normal,0.9999903440475464,finetuned,True,2,1일 후 / 지난 1월,not_emitted,1,no_eligible_query,0,,not_assessed,스미싱 (채택 보류),,0,,0.135013
+03_ON,"할인행사 종료 5일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",not-established,normal,0.999993085861206,finetuned,False,0,,not_emitted,0,gate_skipped,0,,not_assessed,미채택,,0,,0.094545
+03_OFF,"할인행사 종료 5일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",not-established,normal,0.999993085861206,finetuned,True,2,5일 후 / 지난 1월,not_emitted,1,no_eligible_query,0,,not_assessed,스미싱 (채택 보류),,0,,0.165218
+04_ON,"할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",refuted,normal,0.9999943971633911,finetuned,False,0,,not_emitted,0,gate_skipped,0,,not_assessed,미채택,,0,,0.096266
+04_OFF,"할인행사 종료 1일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",refuted,normal,0.9999943971633911,finetuned,True,2,1일 후 / 지난 1월,not_emitted,1,no_eligible_query,0,,not_assessed,스미싱 (채택 보류),,0,,0.143211
+05_ON,"할인행사 종료 3일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",not-established,normal,0.9999853372573853,finetuned,False,0,,not_emitted,0,gate_skipped,0,,not_assessed,미채택,,0,,0.100481
+05_OFF,"할인행사 종료 3일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 96개 (17.9%)이다.",not-established,normal,0.9999853372573853,finetuned,True,2,3일 후 / 지난 1월,not_emitted,1,no_eligible_query,0,,not_assessed,스미싱 (채택 보류),,0,,0.165795
+06_ON,"할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",supported,normal,0.9999958276748657,finetuned,False,0,,not_emitted,0,gate_skipped,0,,not_assessed,미채택,,0,,0.117914
+06_OFF,"할인행사 종료 7일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",supported,normal,0.9999958276748657,finetuned,True,2,7일 후 / 지난 1월,not_emitted,1,no_eligible_query,0,,not_assessed,스미싱 (채택 보류),,0,,0.122413

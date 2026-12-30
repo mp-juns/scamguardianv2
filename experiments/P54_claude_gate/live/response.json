@@ -1,0 +1,26 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"q0\":\"VERIFY\",\"q1\":\"NO_VERIFIABLE_CLAIM\",\"q2\":\"VERIFY\",\"q3\":\"VERIFY\",\"q4\":\"VERIFY\",\"q5\":\"NO_VERIFIABLE_CLAIM\",\"q6\":\"VERIFY\",\"q7\":\"VERIFY\"}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 1405,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 64,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  }
+}

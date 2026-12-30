@@ -1,0 +1,111 @@
+{
+  "case": "03_ON",
+  "id": "C03",
+  "input_sha256": "8f5ff9601b82eb05041cd8f5f90eb0f24ad91043f25a2babd548c1513704add6",
+  "deep": false,
+  "utc": "2026-12-30T04:25:18.787449+00:00",
+  "report": {
+    "source": "할인행사 종료 5일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",
+    "transcript_preview": "할인행사 종료 5일 후, 지난 1월 시간제한 할인상품의 판매가가 행사 가격과 같은 경우는 총 535개 중 64개 (12.0%)이다.",
+    "scam_type": "",
+    "classification_confidence": 0.0,
+    "is_uncertain": true,
+    "scam_type_source": "classifier",
+    "scam_type_reason": "",
+    "scam_type_classifier": "",
+    "scam_type_classifier_confidence": 0.0,
+    "scam_category": "",
+    "scam_category_source": "",
+    "entities": [],
+    "detected_signals": [],
+    "summary": "위험 신호가 검출되지 않았습니다.",
+    "disclaimer": "ScamGuardian 은 사기 판정을 내리지 않습니다. 위 검출 신호의 학술·법적 근거를 참고해 통합 기업의 자체 판정 logic 으로 결정하세요.",
+    "signal_groups": [],
+    "verification_count": 0,
+    "reference_checks": [],
+    "llm_assessment": null,
+    "rag_context": null,
+    "safety_check": null,
+    "sandbox_check": null,
+    "apk_static_check": null,
+    "apk_bytecode_check": null,
+    "apk_dynamic_check": null
+  },
+  "identical_report": true,
+  "input_unchanged": true,
+  "status": "complete",
+  "seconds": 0.09454483100000743,
+  "events": [
+    {
+      "method": "transcribe",
+      "seconds": 1.9179999981133733e-05,
+      "text_sha": "8f5ff9601b82eb05041cd8f5f90eb0f24ad91043f25a2babd548c1513704add6"
+    },
+    {
+      "method": "_extract_by_rules",
+      "seconds": 2.8981000014027813e-05,
+      "value": []
+    },
+    {
+      "method": "classify_gate",
+      "seconds": 0.0929262230000063,
+      "value": {
+        "bucket": "normal",
+        "confidence": 0.999993085861206,
+        "source": "finetuned",
+        "model": ".scamguardian/training_sessions/GATE_SESSION/output/checkpoint-5610"
+      }
+    },
+    {
+      "method": "detect_text_risk_signals",
+      "seconds": 2.266100000269944e-05,
+      "value": []
+    },
+    {
+      "method": "detect_rule_signals",
+      "seconds": 1.4100000385042222e-06,
+      "value": []
+    },
+    {
+      "method": "detect",
+      "seconds": 0.00016170899999679023,
+      "report_sha": "effbe542fb42e3fc64d7881781da643386507c14c36baad0e4ea73c4495b588c"
+    }
+  ],
+  "counts": {
+    "serper": 0,
+    "anthropic": 0
+  },
+  "steps": [
+    {
+      "name": "STT",
+      "duration_ms": 0.0,
+      "detail": {
+        "source_type": "text",
+        "text_length": 73
+      }
+    },
+    {
+      "name": "Gate",
+      "duration_ms": 93.2,
+      "detail": {
+        "bucket": "normal",
+        "source": "finetuned",
+        "deep": false
+      }
+    },
+    {
+      "name": "전체",
+      "duration_ms": 94.2,
+      "detail": null
+    }
+  ],
+  "bucket": "normal",
+  "gate_source": "finetuned",
+  "gate_confidence": 0.999993085861206,
+  "profile": {
+    "run_scam_type": false,
+    "serper_max_entities": 0,
+    "use_llm": false
+  }
+}

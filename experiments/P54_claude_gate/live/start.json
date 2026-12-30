@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-30T04:34:46.394330+00:00",
+  "pins": {
+    "gate.py": "bec1faa84221f07ffeb5f7b7c68db61e96a7d6f48792f988a50938a201c2d380",
+    "pricing.py": "8c249b43b4d7b4e0e49891038e65dce657af13e453c378aadc2c9e6ccdb78c41",
+    "inputs.json": "7d04dbec7b1b8fb62c3597859771031f2cdd2e0332c60cc115d54aa7ea0eea44",
+    "receipt.json": "af6b0d4ea29cf8ee5e105cc64899fe3efeb7264b2d8e75ef4f0479aa526199fa",
+    "probe54.py": "ff6e80d0ffe0dfa5407157a7459f387d19035e5e5a1d5226a9d56ebab793c80c",
+    "gate54.py": "8a84abdc27527c55d1e3606bdc73c6e4990f9214ccf32970a62cbc296a69c0c3"
+  },
+  "order": [
+    4,
+    6,
+    2,
+    0,
+    5,
+    7,
+    1,
+    3
+  ],
+  "model": "claude-haiku-4-5-20251001"
+}

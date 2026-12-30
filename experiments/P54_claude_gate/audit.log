@@ -1,0 +1,3 @@
+API claude-haiku-4-5-20251001 200 1 wall_s 1.8086
+counts {'P45d/VERIFY': 6, 'control/NO_VERIFIABLE_CLAIM': 2} input 1405 output 64 cache_read 0 cache_create 0 project_usd 0.00138
+P53 inputs unchanged. No fallback. No search or followup.

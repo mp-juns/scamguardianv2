@@ -1,0 +1,28 @@
+{
+  "service_calls": 12,
+  "complete": 12,
+  "raw_events": {
+    "transcribe": 12,
+    "_extract_by_rules": 12,
+    "_extract_by_gliner": 12,
+    "extract": 12,
+    "classify": 12,
+    "classify_gate": 12,
+    "detect_text_risk_signals": 12,
+    "detect_rule_signals": 12,
+    "detect": 12,
+    "verify": 6
+  },
+  "wall_s": 31.116726542000038,
+  "sum_analyze_s": 16.924485701000094,
+  "first_s": 15.57063820999997,
+  "median_remaining_s": 0.11791354500002171,
+  "search_queries": 0,
+  "api_cost_usd": 0,
+  "guard_skips": 6,
+  "verify_empty": 6,
+  "signal_count": 0,
+  "paired_same_inputs": 6,
+  "report_hash_equal": 12,
+  "source_unchanged": true
+}

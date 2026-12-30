@@ -1,0 +1,20 @@
+test_blank (test_gate54.Tests.test_blank) ... ok
+test_duplicate (test_gate54.Tests.test_duplicate) ... ok
+test_empty (test_gate54.Tests.test_empty) ... ok
+test_extra (test_gate54.Tests.test_extra) ... ok
+test_failure (test_gate54.Tests.test_failure) ... ok
+test_incomplete (test_gate54.Tests.test_incomplete) ... ok
+test_limit (test_gate54.Tests.test_limit) ... ok
+test_malformed (test_gate54.Tests.test_malformed) ... ok
+test_only_text (test_gate54.Tests.test_only_text) ... ok
+test_policy (test_gate54.Tests.test_policy) ... ok
+test_refusal (test_gate54.Tests.test_refusal) ... ok
+test_truncated (test_gate54.Tests.test_truncated) ... ok
+test_type (test_gate54.Tests.test_type) ... ok
+test_unknown (test_gate54.Tests.test_unknown) ... ok
+test_wrongmodel (test_gate54.Tests.test_wrongmodel) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+OK
