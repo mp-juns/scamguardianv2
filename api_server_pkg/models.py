@@ -118,10 +118,3 @@ class SeedCreateRequest(BaseModel):
     text: str
     scam_type: str | None = None        # normal/scam_news_edu 씨앗은 비워둘 수 있음
     content_label: str = GATE_SCAM_ATTEMPT
-
-
-class DummyLinkRequest(BaseModel):
-    """더미 피싱앱 다운로드 링크 발급 — APK 검출 e2e 테스트용."""
-    variant_id: str
-    ttl_seconds: int = 3600
-    filename: str | None = None        # 다운로드 시 보일 파일명 (피싱 배포처 모사)

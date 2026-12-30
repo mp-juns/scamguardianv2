@@ -71,7 +71,7 @@ python run_analysis.py --context --text '할인행사 종료 7일 후, 지난 1�
 한국어 멀티모달 **사기 신호 검출** 플랫폼.
 
 > VirusTotal 이 70개 백신의 검출 결과를 보고만 하고 판정하지 않는 것과 동일한 모델 —
-> ScamGuardian 은 텍스트·URL·이미지·PDF·APK·통화 음성에서 위험 신호를 추출하고
+> ScamGuardian 은 텍스트·URL·이미지·PDF·통화 음성에서 위험 신호를 추출하고
 > 학술/법적 근거를 transparent 하게 제공합니다. **판정은 통합 기업이** 자기 risk tolerance 에 따라 합니다.
 
 ## 담당 역할
@@ -148,11 +148,10 @@ pytest -v tests/test_gate.py
 | **웹 분석** | `/` | 텍스트·URL·파일·이미지·PDF 업로드 분석 |
 | **카카오톡 챗봇** | `POST /webhook/kakao` | 멀티턴 컨텍스트 수집 + 백그라운드 분석 |
 | **라이브 통화 탐지** | `/live` `/live/[token]` | 마이크 PCM → WebSocket STT → 실시간 신호 스캔 |
-| **APK 검사** | `/apk` | 업로드/샘플 APK 4-tier 정적+동적 검출 |
 | **결과 공개 페이지** | `/result/[token]` | 1시간 TTL 공개 링크 (카카오 카드 연결) |
 | **REST API** | `POST /api/analyze` | 외부 클라이언트 (API key 필수) |
 | **어드민** | `/admin/*` | 라벨링 큐·플랫폼·학습·증강·모델 관리 |
-| **데모** | `/demo` | ML 파이프라인·APK·Live 시각화 허브 |
+| **데모** | `/demo` | ML 파이프라인·Live 시각화 허브 |
 
 ---
 
@@ -221,7 +220,7 @@ Stage 3 — 신호 그룹핑 (pipeline/flag_groups.py)
 ### 카카오 챗봇 흐름
 
 ```
-사용자가 콘텐츠 전송 (텍스트/URL/이미지/APK)
+사용자가 콘텐츠 전송 (텍스트/URL/이미지)
   └─ 1차 분석 백그라운드 시작
   └─ 첫 질문 즉답 (static Q1, ~50ms)
 
@@ -264,22 +263,6 @@ WebSocket fallback: `POST /api/live-pcm-chunk` (PCM HTTP, 최후 수단)
 - `OPENAI_API_KEY` — Whisper STT
 - `NEXT_PUBLIC_LIVE_WS_URL` — 브라우저가 직접 연결할 WSS URL (Tailscale/ngrok)
 
-### APK 검출 4-tier
-
-한국 보이스피싱 attack chain 의 핵심은 사이드로딩으로 설치되는 악성 APK.
-ScamGuardian 은 네 단계로 검출합니다 (판정 X, 검출 보고만):
-
-| Tier | 구현 | 검출 내용 |
-|---|---|---|
-| **1 — VT 시그니처** | `pipeline/safety.py` | 70+ 백신 합의, 알려진 멀웨어 hash |
-| **2 — 정적 분석 Lv1** | `pipeline/apk_analyzer.py` | manifest 권한 조합 (SMS+Accessibility 등), 자기서명, 패키지명 위장 |
-| **3 — 정적 분석 Lv2** | `pipeline/apk_analyzer.py` | dex bytecode xref — SmsManager·TelephonyManager·DeviceAdmin·C&C URL·난독화 |
-| **4 — 동적 분석** | `apk_dynamic_server/` (격리 VM) | redroid + Frida 런타임 hook — 실제 실행 관찰 |
-
-Tier 1~3: 정적 분석 검출률 학술 기준 **60-80%** (Arzt et al. FlowDroid, Wei et al. DeepGini).
-Tier 4: 격리 VM 에서만 실행, 기본 비활성 (`APK_DYNAMIC_ENABLED=0`).
-로컬 실행은 HARD BLOCK (호스트 위험).
-
 ---
 
 ## 디렉터리 구조
@@ -295,9 +278,7 @@ api_server_pkg/             라우터 패키지
   live_pcm_http.py            /api/live-pcm-chunk (WS fallback)
   result_token.py             /api/result/[token] (공개 결과 페이지)
   admin_*.py                  어드민 라우터 (runs/training/platform/augment/users)
-  androzoo_*.py               AndroZoo APK 비교 세션
   demo_snapshot.py            /api/demo/ml-snapshot (데모 ML 상태)
-  apk_public.py               /apk 공개 APK 검사 페이지
 
 pipeline/                   7-Phase 분석 파이프라인
   runner.py                   오케스트레이터 (ScamGuardianPipeline.analyze)
@@ -314,7 +295,6 @@ pipeline/                   7-Phase 분석 파이프라인
   stt.py / stt_common.py / stt_claude.py / stt_clova.py   STT 체인
   vision.py                   Claude vision OCR (이미지·PDF)
   live_stt.py                 Live v4 PCM 버퍼 + Whisper chunk
-  apk_analyzer.py             APK 정적 분석 Lv1+Lv2
   signal_detector.py          룰 기반 신호 검출
   text_rules.py               텍스트 패턴 룰 (정규식 기반)
   flag_groups.py              Stage 3 신호 그룹핑 레이어
@@ -347,8 +327,7 @@ apps/web/                   Next.js 16 프론트엔드
     page.tsx                  홈 (분석 입력 + 결과 모달)
     live/                     Live v4 UI (useLiveWebSocket, [token]/)
     admin/                    어드민 (runs/training/augment/models)
-    apk/                      APK 공개 검사 페이지
-    demo/                     ML·APK·Live 시각화 데모 허브
+    demo/                     ML·Live 시각화 데모 허브
     result/[token]/           공개 결과 상세 페이지
     api/                      Next.js Route Handler (FastAPI 프록시)
     methodology/              방법론 설명 페이지
@@ -368,7 +347,6 @@ scripts/                    운영·배치 스크립트
   kakao_watchdog.sh           카카오 webhook 자가복구 watchdog
   funnel_watchdog.sh          Tailscale Funnel 자동 복구
   monitor_resources.sh        메모리·CPU 샘플링
-  apk_dynamic_vm_ctl.sh       APK 동적 분석 VM 전체 제어
   evaluate_gate.py            게이트 평가 CLI → eval/
   evaluate_gate_holdout.py    게이트 holdout 평가
   evaluate_scam_type.py       스캠 유형 분류 평가 CLI
@@ -376,11 +354,6 @@ scripts/                    운영·배치 스크립트
   debug_single_analysis.py    단건 파이프라인 디버그
   batch_ingest.py             seed 배치 DB 저장
   augment_seeds.py / augment_seeds_concurrent.py  seed 증강 (CLI)
-
-apk_dynamic_server/         APK 동적 분석 서버 (격리 VM 전용)
-  app.py                      FastAPI /dynamic-analyze (Bearer 토큰)
-  analyzer.py                 redroid adb install + Frida hook 실행
-  frida_hooks.js              SMS·TelephonyManager·Accessibility·DeviceAdmin hook
 
 sandbox_server/             URL 디토네이션 서버 (격리 VM 전용)
   app.py                      FastAPI /detonate + /health (Bearer 토큰)
@@ -403,37 +376,6 @@ journal/                    디버깅 일지
 ---
 
 ## VM 설정
-
-### APK 동적 분석 VM (sg-sandbox)
-
-Multipass Ubuntu 22.04 VM 안에서 redroid(Android-in-Docker) + Frida 로 실제 APK 실행.
-**본 프로세스는 VM 안에서만, production 호스트에서 절대 실행 불가.**
-
-```bash
-# VM 생성 (최초 1회, Windows PowerShell 또는 WSL)
-multipass launch 22.04 --name sg-sandbox --cpus 4 --memory 6G --disk 30G
-
-# VM 부트스트랩 (최초 1회 — Docker·binder·redroid·frida-server 설치)
-./scripts/apk_dynamic_vm_ctl.sh bootstrap
-
-# 평소 기동: VM 시작 → 코드 sync → redroid → frida-server → FastAPI
-./scripts/apk_dynamic_vm_ctl.sh start
-
-# 메인 .env 에 APK_DYNAMIC_* 연결값 자동 반영
-./scripts/apk_dynamic_vm_ctl.sh apply-env
-
-# 상태 확인 / 연결 테스트
-./scripts/apk_dynamic_vm_ctl.sh status
-./scripts/apk_dynamic_vm_ctl.sh health
-python scripts/check_apk_dynamic_remote.py --apk tests/fixtures/dynamic_active.apk
-
-# VM 중지
-./scripts/apk_dynamic_vm_ctl.sh stop
-```
-
-`apply-env` 실행 후 메인 서버 재시작하면 `APK_DYNAMIC_BACKEND=remote` 로 자동 연결.
-
-VM 이 없거나 꺼져 있으면 APK 동적 분석은 자동 skip (정적 분석 3-tier 만 수행).
 
 ### URL Sandbox VM (선택)
 
@@ -477,12 +419,6 @@ SCAMGUARDIAN_INFERENCE_DEVICE=auto   # auto/cpu/cuda
 LIVE_WS_ENABLED=1
 LIVE_CHUNK_SEC=3                     # chunk 길이 (s). 정확도 우선 시 5
 NEXT_PUBLIC_LIVE_WS_URL=wss://...    # 브라우저 직접 연결 WSS
-
-# APK 동적 분석
-APK_DYNAMIC_ENABLED=0                # 기본 비활성
-APK_DYNAMIC_BACKEND=auto             # auto/local/remote
-APK_DYNAMIC_REMOTE_URL=http://<vm>:8002
-APK_DYNAMIC_REMOTE_TOKEN=<token>
 
 # URL Sandbox
 SANDBOX_ENABLED=0
@@ -571,7 +507,6 @@ python scripts/train_scam_type_classifier.py \
 - **Backend**: Render / VPS (`uvicorn api_server:app --host 0.0.0.0 --port $PORT`)
 - **Live WebSocket**: 브라우저가 FastAPI 에 직접 연결 — Next.js 프록시 불가
   `NEXT_PUBLIC_LIVE_WS_URL=wss://your-api.onrender.com` 설정 필요
-- **APK 동적 분석 VM**: Multipass Ubuntu 22.04 (Win11 Hyper-V) 또는 클라우드 VPS
 - **URL Sandbox VM**: 별도 VM/VPS — `sandbox_server/README.md`
 - 세부: `DEPLOY.md`, `render.yaml`
 
@@ -581,13 +516,12 @@ python scripts/train_scam_type_classifier.py \
 
 | 문서 | 내용 |
 |---|---|
-| `CLAUDE.md` | 아키텍처 전체 + APK 4-tier + Identity Boundary + 환경변수 전체 |
+| `CLAUDE.md` | 아키텍처 전체 + Identity Boundary + 환경변수 전체 |
 | `DEPLOY.md` | Vercel/Render 배포 + Live WS 환경변수 |
 | `.scamguardian/README.md` | 런타임 상세 (시나리오·API·플래그 명세) |
 | `training/FINETUNING.md` | Fine-tuning 전 과정 가이드 |
 | `docs/` | 실험 결과·데이터 감사·통합 가이드 |
 | `changes.md` | 마일스톤 단위 변경 이력 |
-| `apk_dynamic_server/README.md` | APK VM 상세 배포 가이드 |
 | `sandbox_server/README.md` | URL Sandbox VM 배포 가이드 |
 
 </details>

@@ -11,8 +11,9 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pipeline import apk_analyzer, classifier, safety, sandbox, signal_detector, stt
+from pipeline import classifier, safety, sandbox, signal_detector, stt
 from pipeline.signal_detector import DetectionReport
+from pipeline.unsupported import reject_package_file
 
 if TYPE_CHECKING:
     from pipeline.runner import ScamGuardianPipeline
@@ -27,19 +28,23 @@ def run_safety_phase(
     """Run VirusTotal safety checks and return an optional fast-path report."""
     safety_result: safety.SafetyResult | None = None
     phase0_start = time.time()
+    local_file = (
+        bool(source) and len(source) < 1024 and "/" in source
+        and not source.startswith(("http://", "https://"))
+        and stt._is_file(source)
+    )
+    if local_file:
+        # Format errors must propagate before optional network checks.
+        reject_package_file(Path(source))
     try:
         if stt._is_youtube_url(source):
             print("[Phase 0] YouTube URL — VirusTotal skip (신뢰 플랫폼)")
         elif source.startswith(("http://", "https://")):
             print("[Phase 0] URL 안전성 검사 중 (VirusTotal)...")
             safety_result = safety.scan_url(source)
-        else:
-            src_path = source if source else None
-            if src_path and len(src_path) < 1024 and "/" in src_path:
-                path = Path(src_path)
-                if path.exists() and path.is_file():
-                    print("[Phase 0] 파일 안전성 검사 중 (VirusTotal)...")
-                    safety_result = safety.scan_file(src_path)
+        elif local_file:
+            print("[Phase 0] 파일 안전성 검사 중 (VirusTotal)...")
+            safety_result = safety.scan_file(source)
     except Exception as exc:  # noqa: BLE001 — safety must not break analysis.
         print(f"[Phase 0] 검사 실패(무시): {exc}")
         safety_result = None
@@ -135,102 +140,13 @@ def run_sandbox_phase(pipe: ScamGuardianPipeline, source: str) -> sandbox.Sandbo
     return sandbox_result
 
 
-def run_apk_phase(
-    pipe: ScamGuardianPipeline,
-    source: str,
-    precomputed_transcript: stt.TranscriptResult | None,
-) -> tuple[
-    bool,
-    apk_analyzer.APKStaticReport | None,
-    apk_analyzer.APKBytecodeReport | None,
-    apk_analyzer.APKDynamicReport | None,
-]:
-    """Run APK static and optional dynamic analysis for APK file input."""
-    apk_static_result: apk_analyzer.APKStaticReport | None = None
-    apk_bytecode_result: apk_analyzer.APKBytecodeReport | None = None
-    apk_dynamic_result: apk_analyzer.APKDynamicReport | None = None
-    apk_input = False
-
-    if precomputed_transcript is not None or not apk_analyzer.is_apk_file(source):
-        return apk_input, apk_static_result, apk_bytecode_result, apk_dynamic_result
-
-    apk_input = True
-    phase06_start = time.time()
-    print("[Phase 0.6] APK 정적 분석 (Lv 1 — manifest·권한·서명)...")
-    try:
-        apk_static_result = apk_analyzer.analyze_apk_static(source)
-        pipe.last_apk_static_result = apk_static_result
-        print(
-            f"      ← Lv 1: 검출 {len(apk_static_result.detected_flags)}개, "
-            f"package={apk_static_result.package_name[:40]}, "
-            f"perms={len(apk_static_result.permissions)}, "
-            f"self_signed={apk_static_result.is_self_signed}"
-        )
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Phase 0.6] Lv 1 실패 (무시): {exc}")
-
-    print("[Phase 0.6] APK 심화 정적 분석 (Lv 2 — bytecode 패턴)...")
-    try:
-        apk_bytecode_result = apk_analyzer.analyze_apk_bytecode(source)
-        pipe.last_apk_bytecode_result = apk_bytecode_result
-        print(
-            f"      ← Lv 2: 검출 {len(apk_bytecode_result.detected_flags)}개"
-            + (f" — flags={apk_bytecode_result.detected_flags}"
-               if apk_bytecode_result.detected_flags else "")
-        )
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Phase 0.6] Lv 2 실패 (무시): {exc}")
-
-    static_flags = set((apk_static_result.detected_flags if apk_static_result else []) or [])
-    static_flags.update((apk_bytecode_result.detected_flags if apk_bytecode_result else []) or [])
-    if static_flags:
-        apk_dynamic_result = apk_analyzer.APKDynamicReport(
-            status=apk_analyzer.APKDynamicStatus.SKIPPED_STATIC,
-            error="Lv1/Lv2 정적 분석에서 이미 신호가 검출되어 remote VM 동적 분석 생략.",
-        )
-        pipe.last_apk_dynamic_result = apk_dynamic_result
-        print(
-            "[Phase 0.6] APK 동적 분석 생략 "
-            f"(Lv 1/2 정적 신호 {len(static_flags)}개 검출 — VM 호출 불필요)"
-        )
-    else:
-        print("[Phase 0.6] APK 동적 분석 (Lv 3 — 격리 VM 에뮬레이터)...")
-        try:
-            apk_dynamic_result = apk_analyzer.analyze_apk_dynamic(source)
-            pipe.last_apk_dynamic_result = apk_dynamic_result
-            status_val = apk_dynamic_result.status.value
-            print(
-                f"      ← Lv 3: status={status_val} "
-                f"backend={apk_dynamic_result.backend or '-'} "
-                f"flags={len(apk_dynamic_result.detected_flags)}"
-                + (f" — {apk_dynamic_result.error[:60]}" if apk_dynamic_result.error else "")
-            )
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Phase 0.6] Lv 3 실패 (무시): {exc}")
-
-    pipe._log_step(
-        "APK",
-        phase06_start,
-        {
-            "lv1_flags": len((apk_static_result.detected_flags if apk_static_result else []) or []),
-            "lv2_flags": len((apk_bytecode_result.detected_flags if apk_bytecode_result else []) or []),
-            "lv3_status": apk_dynamic_result.status.value if apk_dynamic_result else "-",
-            "lv3_flags": len((apk_dynamic_result.detected_flags if apk_dynamic_result else []) or []),
-        },
-    )
-    return apk_input, apk_static_result, apk_bytecode_result, apk_dynamic_result
-
-
 def resolve_transcript_phase(
     pipe: ScamGuardianPipeline,
     source: str,
     precomputed_transcript: stt.TranscriptResult | None,
-    apk_input: bool,
-    apk_static_result: apk_analyzer.APKStaticReport | None,
-    apk_bytecode_result: apk_analyzer.APKBytecodeReport | None,
     pipeline_start: float,
 ) -> stt.TranscriptResult:
-    """Resolve Phase 1 transcript, including APK synthetic transcript handling."""
+    """Resolve the supplied transcript or transcribe the source."""
     if precomputed_transcript is not None:
         print("[Phase 1] STT 스킵 (precomputed_transcript 사용)")
         transcript = precomputed_transcript
@@ -239,22 +155,6 @@ def resolve_transcript_phase(
             "STT",
             pipeline_start,
             {"source_type": transcript.source_type, "text_length": len(transcript.text), "precomputed": True},
-        )
-        return transcript
-
-    if apk_input:
-        pkg = apk_static_result.package_name if apk_static_result else ""
-        apk_flags = list((apk_static_result.detected_flags if apk_static_result else []) or [])
-        apk_flags += list((apk_bytecode_result.detected_flags if apk_bytecode_result else []) or [])
-        synth = f"안드로이드 APK 분석 대상. 패키지명 {pkg or '알 수 없음'}."
-        if apk_flags:
-            synth += " 정적 분석 검출 신호: " + ", ".join(apk_flags) + "."
-        print("[Phase 1] STT 스킵 (APK 입력 — 정적 분석 요약을 분석 텍스트로 사용)")
-        transcript = stt.TranscriptResult(text=synth, source_type="apk")
-        pipe.last_transcript_result = transcript
-        pipe._log_step(
-            "STT", pipeline_start,
-            {"source_type": "apk", "text_length": len(synth), "apk": True},
         )
         return transcript
 

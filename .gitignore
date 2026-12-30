@@ -134,8 +134,9 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
-# APK 빌드 산출물 (apksigner v4 서명 사이드카) — APK 본체만 커밋
-*.apk.idsig
+# 설치 패키지와 서명 파일은 저장소에 포함하지 않음
+*.[aA][pP][kK]
+*.[aA][pP][kK].idsig
 
 # Environments
 .env
@@ -242,7 +243,7 @@ data/generated/
 *.sqlite3.backup-*
 *.sqlite3.bak-*
 
-# AndroZoo 다운로드 샘플 (실제 멀웨어 — 절대 커밋 금지)
+# 비공개 악성코드 샘플은 추적 금지
 data/androzoo/
 
 # 환경파일·문서 임시 백업 (커밋 금지)

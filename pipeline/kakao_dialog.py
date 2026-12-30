@@ -212,7 +212,7 @@ def format_help() -> dict[str, Any]:
                             "📌 ScamGuardian 사용법\n\n"
                             "이렇게 보내주시면 돼요:\n\n"
                             "1️⃣  의심 문자/통화 내용을 텍스트로 붙여넣기 (콘텐츠 분석)\n"
-                            "2️⃣  APK/EXE/DMG 링크·파일 보내기 (APK/실행파일 분석)\n"
+                            "2️⃣  EXE/DMG 링크·파일 보내기 (실행파일 검사)\n"
                             "3️⃣  YouTube/영상 URL 또는 음성 파일 보내기 (보이스 분석)\n\n"
                             "💬 받자마자 분석 정확도를 높일 정보를 몇 가지\n"
                             "    여쭤볼게요 (어디서 받으셨는지, 어떤 게 의심됐는지 등).\n"
@@ -229,16 +229,16 @@ def format_help() -> dict[str, Any]:
 
 
 def format_mode_guide(mode: str) -> dict[str, Any]:
-    """모드별 빠른 안내 응답 (apk/voice/content)."""
+    """모드별 빠른 안내 응답 (executable/voice/content)."""
     mode_key = (mode or "").strip().lower()
-    if mode_key == "apk":
+    if mode_key == "executable":
         text = (
-            "📱 APK 분석 모드\n\n"
+            "실행파일 검사 모드\n\n"
             "이렇게 보내주세요:\n"
-            "1) APK/EXE/DMG 파일 링크\n"
+            "1) EXE/DMG 파일 링크\n"
             "2) 파일 직접 업로드(가능한 채널)\n\n"
             "ScamGuardian 이 파일을 받아\n"
-            "VT + 정적/동적 신호를 순서대로 검출해요.\n"
+            "VirusTotal에서 확인된 파일 신호를 살펴봐요.\n"
             "보내실 때는 링크나 파일 원문 그대로 주세요."
         )
     elif mode_key == "voice":

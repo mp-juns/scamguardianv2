@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable
 
+from pipeline.unsupported import reject_package_file
 from pipeline.stt_common import (  # noqa: F401
     TranscriptResult,
     _YOUTUBE_PATTERN,
@@ -289,6 +290,7 @@ def transcribe(
 
     # v3 Phase 1: 이미지·PDF 는 vision OCR 로 라우팅
     if _is_file(source):
+        reject_package_file(Path(source))
         from pipeline import vision as _vision
         if _vision.supported(source):
             if logger:

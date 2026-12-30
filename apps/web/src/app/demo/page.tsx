@@ -5,7 +5,7 @@ import DemoHubCards from "./DemoHubCards";
 export const metadata = {
   title: "시연 모드 — ScamGuardian 구현 구조",
   description:
-    "통화·콘텐츠·APK 분석 데모와 함께 각 기능의 파이프라인·ML 구현 구조를 확인합니다.",
+    "통화·콘텐츠 분석 데모와 함께 각 기능의 파이프라인·ML 구현 구조를 확인합니다.",
 };
 
 export default function DemoHubPage() {

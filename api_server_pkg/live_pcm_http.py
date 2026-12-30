@@ -8,6 +8,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from api_server_pkg.upload_guard import validate_upload
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
 router = APIRouter()
@@ -21,6 +22,7 @@ LOG = logging.getLogger("live_pcm_http")
     description="16kHz mono WAV chunk → Whisper → 신호 스캔. WebSocket 불가 시 사용.",
 )
 async def live_pcm_chunk(file: UploadFile = File(...)) -> dict:
+    await validate_upload(file)
     if not file.filename:
         raise HTTPException(status_code=400, detail="파일 이름이 비어 있습니다.")
 

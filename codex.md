@@ -73,12 +73,11 @@ Public API:
 
 1. Phase 0 `pipeline/safety.py`: URL/파일 VirusTotal 검사. YouTube는 신뢰 플랫폼으로 skip.
 2. Phase 0.5 `pipeline/sandbox.py`: `SANDBOX_ENABLED=1`이고 URL이면 격리 Chromium detonation.
-3. Phase 0.6 `pipeline/apk_analyzer.py`: APK 파일이면 정적 Lv1, 심화 정적 Lv2, 동적 Lv3 인터페이스.
-4. Phase 1 `pipeline/stt.py` + `pipeline/vision.py`: 텍스트 패스스루, YouTube/음성 Whisper, 이미지/PDF vision OCR.
-5. Phase 1.5+2+3: gate, classifier, extractor, RAG를 ThreadPoolExecutor로 eager 병렬 실행.
-6. LLM은 gate 결과를 본 뒤 조건부 실행한다. 비용 낭비를 피하기 위해 사전 실행하지 않는다.
-7. Phase 4 `pipeline/verifier.py`: 룰 기반 신호는 항상 실행, Serper 검증은 gate profile과 skip flag에 따라 실행.
-8. Phase 5 `pipeline/signal_detector.py`: 모든 결과를 `DetectionReport.detected_signals[]`로 종합한다.
+3. Phase 1 `pipeline/stt.py` + `pipeline/vision.py`: 텍스트 패스스루, YouTube/음성 Whisper, 이미지/PDF vision OCR.
+4. Phase 1.5+2+3: gate, classifier, extractor, RAG를 ThreadPoolExecutor로 eager 병렬 실행.
+5. LLM은 gate 결과를 본 뒤 조건부 실행한다. 비용 낭비를 피하기 위해 사전 실행하지 않는다.
+6. Phase 4 `pipeline/verifier.py`: 룰 기반 신호는 항상 실행, Serper 검증은 gate profile과 skip flag에 따라 실행.
+7. Phase 5 `pipeline/signal_detector.py`: 모든 결과를 `DetectionReport.detected_signals[]`로 종합한다.
 
 중요한 라우팅 원칙:
 
@@ -177,20 +176,13 @@ DB:
 - 학습은 subprocess를 띄우며 오래 걸리고 리소스를 많이 쓴다.
 - `python -m training.train_classifier` prefix는 승인되어 있지만, 새 의존성 다운로드나 네트워크가 막히면 승인이 필요할 수 있다.
 
-## 9. Sandbox/APK 보안 경계
+## 9. Sandbox 보안 경계
 
 URL sandbox:
 
 - production host는 DB/API key/user data를 가진다.
 - untrusted URL detonation은 별도 VM/VPS의 `sandbox_server/`에서 수행해야 한다.
 - local mode는 Docker 격리를 쓰더라도 운영상 위험하므로 remote 구성이 기본 철학이다.
-
-APK:
-
-- Lv1 manifest/권한/서명: `analyze_apk_static`.
-- Lv2 dex bytecode pattern: `analyze_apk_bytecode`.
-- Lv3 dynamic은 인터페이스만 있다. 기본 비활성이고 local backend는 hard block.
-- APK 신호는 false positive 가능성이 있으므로 단일 신호를 판정으로 표현하지 않는다.
 
 ## 10. 테스트와 검증
 
@@ -207,7 +199,7 @@ cd apps/web && npm run build
 - Identity/schema: `tests/test_detection_report_schema.py`, `tests/test_signal_detection.py`
 - Gate/routing: `tests/test_gate.py`, `tests/test_stage2_routing.py`
 - Kakao: `tests/test_kakao_detect_input.py`, `tests/test_kakao_system_commands.py`
-- Safety/sandbox/APK: `tests/test_safety_parser.py`, `tests/test_safety_scoring.py`, `tests/test_sandbox_parser.py`, `tests/test_apk_analyzer.py`
+- Safety/sandbox: `tests/test_safety_parser.py`, `tests/test_safety_scoring.py`, `tests/test_sandbox_parser.py`
 - Platform: `tests/test_platform_api_keys.py`, `tests/test_platform_usd_cap.py`, `tests/test_abuse_guard.py`, `tests/test_abuse_block.py`
 - Training/data: `tests/test_training_data.py`, `tests/test_training_eval.py`
 - STT/v4 experiments: `tests/test_stt_chunked.py`, `tests/test_v4_whisper_chunker.py`
@@ -224,7 +216,6 @@ cd apps/web && npm run build
 
 - Next 16 Turbopack + Tailwind 4 root 감지 실패가 WSL freeze를 만들 수 있다. dev는 webpack fallback 유지.
 - LLM `max_tokens`를 지나치게 줄이면 JSON이 잘려 gate fallback이 발생하고 오히려 전체 latency가 폭증한다.
-- APK bytecode pattern은 심화 정적 분석이지 동적 분석이 아니다. 용어를 정확히 써야 한다.
 - 위험 기능은 기본 비활성, local hard block, remote only 패턴으로 추가한다.
 - Identity Boundary는 문서가 아니라 테스트로 지켜야 한다.
 
@@ -239,5 +230,5 @@ untracked로 보였다. 런타임/백업 데이터로 보이며, 코드 작업 �
 2. 사용자 요청이 3단계 이상이거나 설계 판단이 있으면 `tasks/todo.md`에 체크리스트를 작성하고 확인한다.
 3. 변경 범위는 최소화한다. FastAPI 비즈니스 로직, Next proxy/UI, pipeline phase 경계를 섞지 않는다.
 4. 새 user-facing 문구는 Identity Boundary를 통과하는지 확인한다.
-5. 외부 API, sandbox, APK 실행, 학습 subprocess는 보안/비용/리소스 경계를 먼저 확인한다.
+5. 외부 API, sandbox, 학습 subprocess는 보안/비용/리소스 경계를 먼저 확인한다.
 6. 완료 전 diff와 관련 테스트/명령으로 실제 검증한다.

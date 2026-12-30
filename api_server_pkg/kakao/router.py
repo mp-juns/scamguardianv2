@@ -21,6 +21,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, BackgroundTasks, Request
 
+from pipeline.unsupported import UnsupportedPackage, is_package_source
 from pipeline import context_chat, kakao_formatter
 
 from .. import state
@@ -307,6 +308,8 @@ async def _kakao_webhook_impl(body: dict, background_tasks: BackgroundTasks) -> 
         return kakao_formatter.format_no_job()
 
     source, input_type = _kakao_detect_input(utterance, action_params)
+    if is_package_source(source):
+        return kakao_formatter.format_error(EC.UNKNOWN, str(UnsupportedPackage()))
     is_heavy = input_type in (
         InputType.URL, InputType.VIDEO, InputType.AUDIO, InputType.FILE, InputType.IMAGE, InputType.PDF,
     )

@@ -6,7 +6,7 @@ Production 의 `pipeline/sandbox.py` 가 HTTPS 로 호출.
 ## 왜 분리하나
 
 - production 호스트 = DB, API 키, 사용자 데이터 보유
-- sandbox = untrusted URL/APK 직접 실행
+- sandbox = untrusted URL 직접 실행
 - 같은 호스트에 있으면 컨테이너 이스케이프 한 번에 모든 데이터 노출
 - 분리하면 sandbox 가 완전히 털려도 빈 VM 만 잃음
 

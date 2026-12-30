@@ -143,14 +143,14 @@ def test_signal_detector_drive_by_download_signal():
     from pipeline.sandbox import SandboxResult, SandboxStatus
 
     sb = SandboxResult(
-        target_url="https://evil.example/file.apk",
+        target_url="https://evil.example/file.exe",
         status=SandboxStatus.COMPLETED,
-        download_attempts=[{"suggested_filename": "court.apk", "url": "https://evil.example/file.apk"}],
+        download_attempts=[{"suggested_filename": "court.exe", "url": "https://evil.example/file.exe"}],
     )
     cls = ClassificationResult(scam_type="피싱", confidence=0.5, all_scores={}, is_uncertain=False)
     report = signal_detector.detect(
         verification_results=[], classification=cls, entities=[],
-        source="https://evil.example/file.apk", transcript="",
+        source="https://evil.example/file.exe", transcript="",
         sandbox_result=sb,
     )
     flag_names = [s.flag for s in report.detected_signals]
@@ -167,7 +167,7 @@ def test_signal_detector_skips_when_sandbox_status_not_completed():
         target_url="https://x.example",
         status=SandboxStatus.ERROR,
         has_password_field=True,
-        download_attempts=[{"suggested_filename": "x.apk"}],
+        download_attempts=[{"suggested_filename": "x.exe"}],
     )
     cls = ClassificationResult(scam_type="기타", confidence=0.3, all_scores={}, is_uncertain=False)
     report = signal_detector.detect(

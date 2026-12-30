@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from pipeline import apk_analyzer, classifier, extractor, gate, llm_assessor, rag, safety, sandbox, signal_detector, stt, text_rules, verification_gate, verifier
+from pipeline import classifier, extractor, gate, llm_assessor, rag, safety, sandbox, signal_detector, stt, text_rules, verification_gate, verifier
 from pipeline.config import (
     CLASSIFICATION_THRESHOLD,
     COMMON_RISK_LABELS,
@@ -27,11 +27,11 @@ from pipeline.config import (
 )
 from pipeline.runner_input_phases import (
     resolve_transcript_phase,
-    run_apk_phase,
     run_safety_phase,
     run_sandbox_phase,
 )
 from pipeline.signal_detector import DetectionReport
+from pipeline.unsupported import is_package_source
 
 
 @dataclass
@@ -249,9 +249,8 @@ class ScamGuardianPipeline:
         self.last_candidate_scam_types = []
         self.last_safety_result: safety.SafetyResult | None = None
         self.last_sandbox_result: sandbox.SandboxResult | None = None
-        self.last_apk_static_result: apk_analyzer.APKStaticReport | None = None
-        self.last_apk_bytecode_result: apk_analyzer.APKBytecodeReport | None = None
-        self.last_apk_dynamic_result: apk_analyzer.APKDynamicReport | None = None
+        if is_package_source(source):
+            raise ValueError("지원하지 않는 파일 형식입니다.")
         pipeline_start = time.time()
         # 글로벌 kill switch — SCAMGUARDIAN_LLM_ENABLED=0 이면 어떤 진입점(웹/카카오/CLI)에서도
         # LLM 보조 검출 비활성. 진입점 코드가 use_llm=True 를 강제하더라도 여기서 끈다.
@@ -278,18 +277,10 @@ class ScamGuardianPipeline:
             return safety_fast_path
 
         sandbox_result = run_sandbox_phase(self, source)
-        apk_input, apk_static_result, apk_bytecode_result, apk_dynamic_result = run_apk_phase(
-            self,
-            source,
-            precomputed_transcript,
-        )
         transcript = resolve_transcript_phase(
             self,
             source,
             precomputed_transcript,
-            apk_input,
-            apk_static_result,
-            apk_bytecode_result,
             pipeline_start,
         )
         text = transcript.text
@@ -571,9 +562,6 @@ class ScamGuardianPipeline:
             classifier_original=classifier_original,
             safety_result=safety_result,
             sandbox_result=sandbox_result,
-            apk_static_result=apk_static_result,
-            apk_bytecode_result=apk_bytecode_result,
-            apk_dynamic_result=apk_dynamic_result,
         )
 
         total_ms = (time.time() - pipeline_start) * 1000

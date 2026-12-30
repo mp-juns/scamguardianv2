@@ -13,12 +13,6 @@ const CARDS = [
     title: "콘텐츠 분석",
     desc: "의심 문자·메시지 또는 유튜브 URL을 붙여넣으면 위험 신호를 검출해요. 영상·음성 파일도 올릴 수 있어요.",
   },
-  {
-    href: "/demo/apk",
-    emoji: "📱",
-    title: "APK 분석",
-    desc: "안드로이드 설치 파일(.apk)을 올려 악성 앱 신호를 검출해요. 격리 VM 으로만 분석합니다.",
-  },
 ] as const;
 
 export default function DemoHubCards() {

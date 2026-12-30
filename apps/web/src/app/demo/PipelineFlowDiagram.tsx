@@ -56,21 +56,17 @@ function ChainRow({
   nodeIds,
   selectedId,
   onSelect,
-  vertical,
 }: {
   graph: FlowGraph;
   nodeIds: string[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  vertical?: boolean;
 }) {
   return (
-    <div
-      className={`flex items-center justify-center gap-1 ${vertical ? "flex-col" : "flex-wrap"}`}
-    >
+    <div className="flex flex-wrap items-center justify-center gap-1">
       {nodeIds.map((id, i) => (
-        <div key={id} className={`flex items-center ${vertical ? "flex-col" : ""}`}>
-          {i > 0 ? <Arrow dir={vertical ? "down" : "right"} /> : null}
+        <div key={id} className="flex items-center">
+          {i > 0 ? <Arrow dir="right" /> : null}
           <FlowNodeBox
             node={graph.nodes[id]}
             selected={selectedId === id}
@@ -126,7 +122,6 @@ export default function PipelineFlowDiagram({ mode }: { mode: DemoMode }) {
   const graph = DEMO_FLOW_GRAPHS[mode];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = selectedId ? graph.nodes[selectedId] : null;
-  const vertical = mode === "apk";
 
   return (
     <div className="rounded-2xl border border-[#e5e8eb] bg-[#fafbfc] p-6">
@@ -144,7 +139,6 @@ export default function PipelineFlowDiagram({ mode }: { mode: DemoMode }) {
                 nodeIds={row.nodes}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
-                vertical={vertical}
               />
             ) : (
               <ParallelRow

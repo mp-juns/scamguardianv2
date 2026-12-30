@@ -155,7 +155,7 @@ export default function ContextHome({ isGuest, capabilities }: Props) {
         {result && <ContextResult report={result} />}
         <footer className="mt-9 flex flex-wrap gap-5 border-t border-slate-300 pt-5 text-sm text-[#4e5968]">
           <Link href="/evidence" className="underline">신호별 판단 기준</Link>
-          <Link href="/?view=legacy" className="underline">기존 분석 도구 · 영상, 통화, 앱 등</Link>
+          <Link href="/?view=legacy" className="underline">기존 분석 도구 · 영상, 통화 등</Link>
         </footer>
       </div>
       <InjectionBlockedModal open={modal === "blocked"} onClose={() => setModal(null)} />

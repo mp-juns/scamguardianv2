@@ -7,7 +7,6 @@
 >   confusion 시각화) + `/admin/augment` 2파트(게이트 content_label / 분석 scam_type) 분리.
 >   게이트 3-class macro_f1 0.960 / 5-class scam_category 벤치마크 0.957 (`docs/experiments/`)
 > - **홈 진입 게이트 + 비회원 일일 한도 + 프롬프트 인젝션 차단** (`EntryGate.tsx`, `detect_prompt_injection`)
-> - **APK 공개 페이지** `/apk` (`api_server_pkg/apk_public.py`)
 > - **모듈 분리 (facade — import 경로 불변)**: `pipeline/config` → config_taxonomy/gate/flags,
 >   `pipeline/stt` → stt_common/claude/clova, `pipeline/kakao_formatter` → kakao_result/dialog,
 >   `db/sqlite_repository` → sqlite_core/runs/platform
@@ -69,11 +68,11 @@ Stage 1: 통화 시작                           Interrupt 1 — 실시간 STT �
 Stage 2: 사기범이 링크 보냄                  Interrupt 2 — 링크 분석 (v3 Phase 0 + v3.5 Phase 0.5)
         "앱 깔아주세요"                      카톡으로 링크 보내면 VT URL 스캔 + 격리 Chromium 디토네이션
                 ↓ 통과 (URL 깨끗)
-Stage 3: APK/실행파일 도착                   Interrupt 3 — 파일 분석 (v3.5)
+Stage 3: 실행파일 도착                       Interrupt 3 — 파일 분석 (v3.5)
                                              EXECUTABLE_URL 자동 분류 → VT 파일 스캔
                                              악성 신호 검출 → 후속 분석 단축 + 검출 근거 보고
                 ↓ 통과 (협박 굴복)
-Stage 4: APK 설치 / 정보 누설 / 송금         Interrupt 4 — ?? (현재 미구현, 가장 임팩트 큼)
+Stage 4: 정보 누설 / 송금                    Interrupt 4 — ?? (현재 미구현, 가장 임팩트 큼)
                                              후보:
                                              A. 가족·보호자 알림톡 (사전 등록 번호)
                                              B. 통화 모니터링 지속 (v4 가 stage 4 까지 동작)
@@ -337,7 +336,7 @@ Response (200):
     "has_login_form": true,
     "has_password_field": true,
     "sensitive_form_fields": ["password", "주민번호"],
-    "download_attempts": [{ "suggested_filename": "app.apk", "url": "..." }],
+    "download_attempts": [{ "suggested_filename": "example.exe", "url": "..." }],
     "duration_ms": 4321,
     "error": null
   }
@@ -545,7 +544,7 @@ Phase 5    Scoring                 scorer.py     ─ flag aggregation → ScamRe
 
 ### Phase 5 — Detection Report Assembly (`pipeline/signal_detector.py`)
 
-검증·안전성·sandbox·APK 분석 결과를 `detected_signals[]` 로 통합한다. 각 신호는
+검증·안전성·sandbox 분석 결과를 `detected_signals[]` 로 통합한다. 각 신호는
 `flag`, 한국어 라벨, evidence, detection_source, 학술·법적 근거(`rationale`, `source`)를
 포함한다. 외부 응답에는 점수·등급·사기 여부 판정 필드를 노출하지 않는다.
 
@@ -761,7 +760,7 @@ CREATE TABLE request_log (
 ### 9.1 위협 모델
 
 새로 도입된 위험 (Phase 0.5 추가 후):
-- 우리 서버가 *사용자 제출 untrusted URL/APK 를 직접 처리*
+- 우리 서버가 *사용자 제출 untrusted URL을 직접 처리*
 - 같은 호스트에서 처리하면 **컨테이너 escape (Docker CVE) → 호스트 root → DB·API 키·사용자 데이터 노출**
 
 ### 9.2 격리 3 tier
@@ -989,7 +988,7 @@ Render / 클라우드 VPS:
 - 콜백은 카카오 관리자센터 → 챗봇 → 설정 별도 신청·승인
 - 파일 타입 파라미터 추가: `image`, `secureimage` (이미지·문서 첨부 가능 타입)
 - 스킬 서버 주소: Tailscale Funnel (`https://scamguardian.tail7e5dfc.ts.net/webhook/kakao`) 또는 ngrok
-- **알려진 한계**: PDF·일반 파일·APK 첨부는 카카오 챗봇 클라이언트가 차단. 이미지·URL 텍스트만 도달
+- **알려진 한계**: PDF·일반 파일 첨부는 카카오 챗봇 클라이언트가 차단. 이미지·URL 텍스트만 도달
 
 ---
 

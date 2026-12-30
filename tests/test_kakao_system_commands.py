@@ -46,7 +46,7 @@ def test_skip_phrases_recognized():
 
 def test_mode_shortcuts_recognized_as_system_command():
     from api_server import _is_system_command
-    assert _is_system_command("apk 분석")
+    assert _is_system_command("실행파일 분석")
     assert _is_system_command("보이스분석")
     assert _is_system_command("음성 분석")
     assert _is_system_command("콘텐츠분석")

@@ -46,14 +46,14 @@ def _is_result_request(text: str) -> bool:
 _SYSTEM_COMMAND_EXACT = {
     "사용법", "도움말", "help", "?",
     "분석 초기화", "초기화", "리셋", "reset",
-    "apk 분석", "apk분석", "앱 분석", "앱분석",
+    "실행파일 분석", "실행파일분석",
     "보이스 분석", "보이스분석", "음성 분석", "음성분석",
     "콘텐츠 분석", "콘텐츠분석", "컨텐츠 분석", "컨텐츠분석",
 }
 
 _MODE_GUIDE_COMMANDS: dict[str, tuple[str, ...]] = {
-    "apk": (
-        "apk분석", "apk 분석", "앱분석", "앱 분석",
+    "executable": (
+        "실행파일분석", "실행파일 분석",
     ),
     "voice": (
         "보이스분석", "보이스 분석", "음성분석", "음성 분석",
@@ -77,7 +77,7 @@ def _mode_guide_command(text: str) -> str | None:
     """모드별 빠른 가이드 명령어인지 판별.
 
     Returns:
-        "apk" | "voice" | "content" | None
+        "executable" | "voice" | "content" | None
     """
     s = (text or "").strip().lower().replace(" ", "")
     if not s:

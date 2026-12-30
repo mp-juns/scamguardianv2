@@ -1,8 +1,3 @@
-"""api_server_pkg.common.probe_executable_url — 확장자 없는 APK 다운로드 URL 판단.
-
-핵심 회귀: `/api/apk-dummy/{token}` 처럼 확장자 없는 링크를 메인 분석창에 넣었을 때,
-STT/웹 분석으로 새지 않고 Content-Type 으로 실행파일 다운로드임을 *먼저 판단* 해야 한다.
-"""
 from __future__ import annotations
 
 import pytest
@@ -31,20 +26,6 @@ def _patch_head(monkeypatch, headers, status_code=200, fail=False):
     monkeypatch.setattr("requests.get", lambda url, **kw: _FakeResp(headers, status_code))
 
 
-def test_apk_content_type_detected(monkeypatch):
-    # 더미 APK 엔드포인트와 동일한 응답 (확장자 없는 토큰 URL)
-    _patch_head(monkeypatch, {"Content-Type": "application/vnd.android.package-archive"})
-    assert common.probe_executable_url("https://host.example/api/apk-dummy/abc123") is True
-
-
-def test_apk_filename_in_disposition(monkeypatch):
-    _patch_head(monkeypatch, {
-        "Content-Type": "application/octet-stream",
-        "Content-Disposition": 'attachment; filename="KakaoTalk_보안.apk"',
-    })
-    assert common.probe_executable_url("https://cdn.example/d/xyz") is True
-
-
 def test_plain_html_page_not_executable(monkeypatch):
     _patch_head(monkeypatch, {"Content-Type": "text/html; charset=utf-8"})
     assert common.probe_executable_url("https://news.example/article/1") is False
@@ -57,9 +38,9 @@ def test_generic_octet_stream_alone_is_not_executable(monkeypatch):
 
 
 def test_extension_url_shortcircuits(monkeypatch):
-    # 확장자가 이미 .apk 면 네트워크 probe 없이 True (head 호출 시 실패해도 무관)
+    # 확장자가 이미 .exe 면 네트워크 probe 없이 True (head 호출 시 실패해도 무관)
     _patch_head(monkeypatch, {}, fail=True)
-    assert common.probe_executable_url("https://evil.example/app.apk") is True
+    assert common.probe_executable_url("https://evil.example/app.exe") is True
 
 
 def test_non_url_is_false(monkeypatch):
@@ -69,48 +50,78 @@ def test_non_url_is_false(monkeypatch):
 
 def test_network_failure_is_false(monkeypatch):
     _patch_head(monkeypatch, {}, fail=True)
-    assert common.probe_executable_url("https://unreachable.example/api/apk-dummy/t") is False
+    assert common.probe_executable_url("https://unreachable.example/download/t") is False
 
 
-# ──────────────── 자기 서버 더미 링크 — 루프백 fetch 없이 토큰으로 로컬 해석 ────────────────
-def _seed_dummy_token(monkeypatch, tmp_path, token="tok_abc-1"):
-    """data_examples/apk 하위에 실제 .apk 가 있어야 DATA_DIR 검증 통과."""
-    from api_server_pkg import apk_dummy, state
-    apks = list(apk_dummy.DATA_DIR.glob("*.apk")) if apk_dummy.DATA_DIR.exists() else []
-    if not apks:
-        pytest.skip("data_examples/apk 에 .apk 없음 (빌드 필요)")
-    import time
-    monkeypatch.setitem(
-        state.apk_dummy_tokens, token,
-        {"variant_id": "fake_phishing", "file_path": str(apks[0]),
-         "filename": apks[0].name, "expires_at": time.time() + 3600, "created_at": time.time()},
-    )
-    return token, apks[0]
+@pytest.mark.parametrize("headers", [
+    {"Content-Type": "application/vnd.android.package-archive; charset=binary"},
+    {"Content-Disposition": "attachment; filename*=UTF-8''example%2EApK"},
+])
+def test_unsupported_response_rejected(monkeypatch, headers):
+    _patch_head(monkeypatch, headers)
+    with pytest.raises(common.UnsupportedPackage):
+        common.probe_executable_url("https://example.org/download")
 
 
-def test_self_dummy_link_probed_without_network(monkeypatch, tmp_path):
-    token, _ = _seed_dummy_token(monkeypatch, tmp_path)
-    # 네트워크가 호출되면 실패하도록 막아둠 — 그래도 True 여야(로컬 해석)
+@pytest.fixture
+def client(sqlite_init):
+    from fastapi.testclient import TestClient
+    from api_server import app
+    from platform_layer import api_keys
+
+    client = TestClient(app)
+    client.headers["X-API-Key"] = api_keys.issue(label="format-check")["plaintext"]
+    return client
+
+
+def test_no_package_routes(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/api/analyze" in paths
+    assert not any("apk" in path or "androzoo" in path for path in paths)
+    assert client.post("/api/analyze-apk").status_code == 404
+
+
+@pytest.mark.parametrize("url", [
+    "https://example.org/download/FILE.APK?file=1",
+    "https://example.org/download/app%2Eapk#file",
+    "https://example.org/api/apk-dummy/unavailable",
+])
+def test_refuse_before_download(client, monkeypatch, url):
     _patch_head(monkeypatch, {}, fail=True)
-    cf_url = f"https://sao-foo.trycloudflare.com/api/apk-dummy/{token}"
-    assert common.probe_executable_url(cf_url) is True
+    assert client.post("/api/analyze", json={"source": url}).status_code == 415
 
 
-def test_self_dummy_link_materializes_local_copy(monkeypatch, tmp_path):
-    token, apk = _seed_dummy_token(monkeypatch, tmp_path)
-    cf_url = f"https://sao-foo.trycloudflare.com/api/apk-dummy/{token}"
-    path = common.materialize_executable_url(cf_url)
-    try:
-        with open(path, "rb") as fp:
-            assert fp.read(4) == b"PK\x03\x04"  # APK(ZIP) magic
-    finally:
-        import os
-        os.unlink(path)
+@pytest.mark.parametrize("endpoint", [
+    "analyze-upload", "analyze-stream", "transcribe-upload", "live-analyze", "live-pcm-chunk",
+])
+def test_upload_rejection_before_processing(client, endpoint):
+    from io import BytesIO
+    from zipfile import ZipFile
+
+    marker = BytesIO()
+    with ZipFile(marker, "w") as z:
+        z.writestr("AndroidManifest.xml", b"")
+    for upload in [
+        ("example.APK", b"", "application/octet-stream"),
+        ("file.bin", b"", "application/vnd.android.package-archive"),
+        ("renamed.mp4", marker.getvalue(), "video/mp4"),
+    ]:
+        response = client.post("/api/" + endpoint, files={"file": upload})
+        assert response.status_code == 415, response.status_code
 
 
-def test_expired_dummy_token_not_resolved(monkeypatch):
-    from api_server_pkg import apk_dummy, state
-    import time
-    monkeypatch.setitem(state.apk_dummy_tokens, "expired",
-                        {"file_path": "/nonexistent.apk", "expires_at": time.time() - 1})
-    assert apk_dummy.resolve_dummy_url_to_path("https://x/api/apk-dummy/expired") is None
+def test_stream_position_preserved():
+    from io import BytesIO
+    from pipeline.unsupported import reject_package_file
+
+    media = BytesIO(b"RIFF")
+    reject_package_file(media)
+    assert media.read() == b"RIFF"
+
+
+def test_text_mention_is_not_an_upload():
+    from pipeline.unsupported import is_package_source
+
+    assert not is_package_source("문자에 적힌 파일 이름은 example.apk")
+    assert is_package_source("https://example.org/a%20b.apk")
+    assert is_package_source("example.apk")

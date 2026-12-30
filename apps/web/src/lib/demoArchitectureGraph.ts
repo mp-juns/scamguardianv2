@@ -73,30 +73,10 @@ export const DEMO_FLOW_GRAPHS: Record<DemoMode, FlowGraph> = {
       { kind: "chain", nodes: ["serper", "out"] },
     ],
   },
-  apk: {
-    title: "APK · 3-tier + 동적",
-    subtitle: "VT → 정적 Lv1·Lv2 → remote Lv3",
-    nodes: {
-      upload: { id: "upload", label: "APK 업로드", sub: ".apk file", icon: "📱", tone: "slate" },
-      t1: { id: "t1", label: "Tier 1", sub: "VT SHA256", icon: "🛡", tone: "rose", files: ["safety.py"] },
-      t2: { id: "t2", label: "Lv1 정적", sub: "manifest", icon: "📋", tone: "amber", files: ["analyze_apk_static"] },
-      t3: { id: "t3", label: "Lv2 bytecode", sub: "dex xref", icon: "🔬", tone: "purple", files: ["analyze_apk_bytecode"] },
-      t4: { id: "t4", label: "Lv3 동적", sub: "remote VM", icon: "🧪", tone: "teal", files: ["analyze_apk_dynamic"] },
-      cards: { id: "cards", label: "tier cards", sub: "detected_signals", icon: "✓", tone: "green", files: ["ApkClient.tsx"] },
-    },
-    rows: [{ kind: "chain", nodes: ["upload", "t1", "t2", "t3", "t4", "cards"] }],
-  },
 };
 
 export const LIVE_TIER_LEVELS = [
   { tier: "L1", label: "약", color: "#fbbf24", triggers: ["민감 키워드 1개"] },
   { tier: "L2", label: "중", color: "#f97316", triggers: ["메타인식 + 누적"] },
   { tier: "L3", label: "강", color: "#e11d48", triggers: ["송금 동의", "풀스크린·TTS·SMS"] },
-];
-
-export const APK_TIER_LAYERS = [
-  { key: "vt", label: "VirusTotal", height: 18, color: "#e11d48" },
-  { key: "lv1", label: "Manifest Lv1", height: 22, color: "#d97706" },
-  { key: "lv2", label: "Bytecode Lv2", height: 28, color: "#9333ea" },
-  { key: "lv3", label: "Runtime Lv3", height: 32, color: "#0d9488", dashed: true },
 ];

@@ -4,7 +4,7 @@
 - 표준 블록 파라미터 (image/picture/photo/pdf/document/video/file/attachment)
 - action.params 의 *모든* 값을 훑어서 URL 인 것 (utterance 안에 CDN URL 박혀 오는 경우)
 - 마지막 fallback: utterance 내부 첫 URL
-- APK/EXE/DMG 등 실행 파일은 InputType.FILE 로 분류해 VT 파일 스캔 강제 라우팅
+- EXE/DMG 등 실행 파일은 InputType.FILE 로 분류해 VT 파일 스캔 강제 라우팅
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from pathlib import Path
 import requests as _requests
 
 from pipeline import kakao_formatter
+from pipeline.unsupported import UnsupportedPackage, is_android_package, reject_package_file, reject_response
 
 _URL_RE = re.compile(r"https?://\S+")
 _YOUTUBE_RE = re.compile(r"https?://(www\.)?(youtube\.com|youtu\.be)/")
@@ -40,7 +41,7 @@ _PDF_URL_RE = re.compile(r"\.pdf(\?|$)", re.IGNORECASE)
 _AUDIO_URL_RE = re.compile(r"\.(mp3|wav|m4a|aac|ogg|flac|opus)(\?|$)", re.IGNORECASE)
 # 사기범이 링크로 자주 뿌리는 악성 실행파일 확장자 — 다운로드 후 VT 파일 스캔 강제 라우팅
 _EXECUTABLE_URL_RE = re.compile(
-    r"\.(apk|exe|dmg|msi|jar|bat|cmd|scr|app|ipa|deb|rpm)(\?|$)", re.IGNORECASE
+    r"\.(exe|dmg|msi|jar|bat|cmd|scr|app|ipa|deb|rpm)(\?|$)", re.IGNORECASE
 )
 _VIDEO_URL_RE = re.compile(r"\.(mp4|mov|webm|mkv|avi)(\?|$)", re.IGNORECASE)
 
@@ -61,7 +62,7 @@ def _classify_url_input(url: str) -> kakao_formatter.InputType:
         return InputType.PDF
     if _AUDIO_URL_RE.search(url):
         return InputType.AUDIO
-    # APK/EXE/DMG 등 실행 파일 — VT 파일 스캔이 필수. 일반 웹페이지(URL) 스캔이 아니라 다운로드 후 검사로 강제.
+    # EXE/DMG 등 실행 파일 — VT 파일 스캔이 필수. 일반 웹페이지(URL) 스캔이 아니라 다운로드 후 검사로 강제.
     if _EXECUTABLE_URL_RE.search(url):
         return InputType.FILE
     # 일반 웹 URL — STT 안 함, Phase 0 VT + URL 텍스트 분석으로 진행
@@ -141,6 +142,8 @@ def _kakao_materialize_url(url: str, suffix_hint: str = "") -> str:
     """카카오 CDN 등의 HTTP URL 을 로컬 파일로 다운로드하고 경로 반환."""
     log = logging.getLogger("kakao_dl")
 
+    if is_android_package(url):
+        raise UnsupportedPackage()
     suffix = suffix_hint
     if not suffix:
         path = url.split("?", 1)[0]
@@ -154,12 +157,18 @@ def _kakao_materialize_url(url: str, suffix_hint: str = "") -> str:
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{_uuid.uuid4().hex}{suffix}"
 
-    resp = _requests.get(url, stream=True, timeout=30)
-    resp.raise_for_status()
-    with target.open("wb") as fp:
-        for chunk in resp.iter_content(chunk_size=64 * 1024):
-            if chunk:
-                fp.write(chunk)
+    try:
+        with _requests.get(url, stream=True, timeout=30) as resp:
+            resp.raise_for_status()
+            reject_response(resp)
+            with target.open("xb") as fp:
+                for chunk in resp.iter_content(chunk_size=64 * 1024):
+                    if chunk:
+                        fp.write(chunk)
+        reject_package_file(target)
+    except UnsupportedPackage:
+        target.unlink(missing_ok=True)
+        raise
     log.info("카카오 미디어 다운로드 완료: %s → %s (%d bytes)",
              url[:80], target.name, target.stat().st_size)
     return str(target)

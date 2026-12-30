@@ -14,6 +14,7 @@ from typing import Any
 
 from db import repository
 from pipeline import rag
+from pipeline.unsupported import UnsupportedPackage, is_android_package, is_package_source, reject_package_file, reject_response
 from pipeline.config import (
     DETECTED_FLAGS,
     GATE_LOW_CONFIDENCE_THRESHOLD,
@@ -140,11 +141,11 @@ def persist_run(
 # 사기범이 링크로 뿌리는 실행파일 확장자 — kakao detect._EXECUTABLE_URL_RE 와 동일 패턴.
 # (common → kakao 순환 import 회피 위해 여기 별도 정의.)
 _EXECUTABLE_URL_RE = re.compile(
-    r"\.(apk|exe|dmg|msi|jar|bat|cmd|scr|app|ipa|deb|rpm)(\?|$)", re.IGNORECASE
+    r"\.(exe|dmg|msi|jar|bat|cmd|scr|app|ipa|deb|rpm)(\?|$)", re.IGNORECASE
 )
-# Content-Disposition 의 filename="...apk" 처럼 확장자 뒤에 따옴표·세미콜론·공백이 오는 경우용.
+# Content-Disposition 의 filename="...exe" 처럼 확장자 뒤에 따옴표·세미콜론·공백이 오는 경우용.
 _EXECUTABLE_FILENAME_RE = re.compile(
-    r"\.(apk|exe|dmg|msi|jar|bat|cmd|scr|app|ipa|deb|rpm)\b", re.IGNORECASE
+    r"\.(exe|dmg|msi|jar|bat|cmd|scr|app|ipa|deb|rpm)\b", re.IGNORECASE
 )
 _MAX_EXECUTABLE_DOWNLOAD_BYTES = 150 * 1024 * 1024  # 150MB
 
@@ -155,10 +156,9 @@ def is_executable_url(source: str) -> bool:
     return s.startswith(("http://", "https://")) and bool(_EXECUTABLE_URL_RE.search(s))
 
 
-# 실행파일/APK 다운로드를 가리키는 Content-Type — 확장자 없는 링크(예: 토큰 URL,
-# CDN 리다이렉트) 판별용. APK 는 vnd.android.package-archive.
+# 실행파일 다운로드를 가리키는 Content-Type — 확장자 없는 링크(예: 토큰 URL,
+# CDN 리다이렉트) 판별용.
 _EXECUTABLE_CONTENT_TYPES = frozenset({
-    "application/vnd.android.package-archive",  # apk
     "application/x-msdownload",                 # exe
     "application/x-msdos-program",              # exe
     "application/x-apple-diskimage",            # dmg
@@ -173,7 +173,7 @@ _EXECUTABLE_CONTENT_TYPES = frozenset({
 def probe_executable_url(source: str, *, timeout: float = 8.0) -> bool:
     """확장자가 없는 http(s) URL 이라도 응답 헤더로 실행파일 다운로드인지 판단한다.
 
-    확장자 기반 `is_executable_url` 이 놓치는 토큰/리다이렉트 링크(예: `/api/apk-dummy/{token}`)를
+    확장자 기반 `is_executable_url` 이 놓치는 토큰/리다이렉트 링크를
     위해 HEAD 로 Content-Type / Content-Disposition 을 먼저 *판단*한다. STT/웹 분석으로 잘못
     흘러가지 않도록, 다운로드 *전에* 무엇인지 결정하는 단계.
 
@@ -183,25 +183,24 @@ def probe_executable_url(source: str, *, timeout: float = 8.0) -> bool:
     s = (source or "").strip()
     if not s.startswith(("http://", "https://")):
         return False
+    if is_android_package(s):
+        raise UnsupportedPackage()
     if is_executable_url(s):
         return True
-    # 자기 서버가 발급한 더미 APK 링크 — 루프백 fetch 없이 토큰으로 로컬 판단.
-    try:
-        from .apk_dummy import resolve_dummy_url_to_path
-        if resolve_dummy_url_to_path(s):
-            return True
-    except Exception:  # noqa: BLE001
-        pass
     import requests
 
     headers: dict[str, str] = {}
     try:
         resp = requests.head(s, allow_redirects=True, timeout=timeout)
+        reject_response(resp)
         headers = {k.lower(): v for k, v in resp.headers.items()}
         # HEAD 미지원(405/501) 또는 content-type 누락 → GET 으로 헤더만 확인 후 즉시 close.
         if resp.status_code >= 400 or "content-type" not in headers:
             with requests.get(s, stream=True, allow_redirects=True, timeout=timeout) as g:
+                reject_response(g)
                 headers = {k.lower(): v for k, v in g.headers.items()}
+    except UnsupportedPackage:
+        raise
     except Exception:
         return False
 
@@ -217,38 +216,24 @@ def probe_executable_url(source: str, *, timeout: float = 8.0) -> bool:
 def materialize_executable_url(url: str) -> str:
     """실행파일 URL 을 로컬 임시 파일로 다운로드하고 경로를 반환한다 (size cap).
 
-    호출측이 분석 후 파일 삭제 책임을 진다. APK 면 그대로 Phase 0.6 정적/동적 분석으로 흐른다.
-    로컬 *실행* 은 절대 없음 — APK 실행은 항상 격리 VM(apk_analyzer HARD BLOCK).
+    호출측이 분석 후 임시 파일을 정리한다.
     """
-    import shutil
-
     import requests
 
+    if is_android_package(url):
+        raise UnsupportedPackage()
     clean = url.split("?", 1)[0]
     idx = clean.rfind(".")
     suffix = clean[idx:] if 0 < idx and len(clean) - idx <= 6 else ".bin"
 
-    target_dir = Path(".scamguardian") / "uploads" / "web_apk"
+    target_dir = Path(".scamguardian") / "uploads" / "web_file"
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / f"{uuid.uuid4().hex}{suffix}"
-
-    # 자기 서버 더미 APK 링크 — 루프백 fetch 대신 토큰으로 로컬 파일 직접 복사 (DNS 깨짐 회피).
-    try:
-        from .apk_dummy import resolve_dummy_url_to_path
-        local_src = resolve_dummy_url_to_path(url)
-    except Exception:  # noqa: BLE001
-        local_src = None
-    if local_src:
-        target = target_dir / f"{uuid.uuid4().hex}.apk"
-        shutil.copyfile(local_src, target)
-        logging.getLogger("web_apk_dl").info(
-            "더미 APK 로컬 해석(네트워크 skip): %s → %s", url[:80], target.name
-        )
-        return str(target)
 
     try:
         with requests.get(url, stream=True, timeout=60) as resp:
             resp.raise_for_status()
+            reject_response(resp)
             total = 0
             with target.open("wb") as fp:
                 for chunk in resp.iter_content(chunk_size=64 * 1024):
@@ -258,10 +243,11 @@ def materialize_executable_url(url: str) -> str:
                     if total > _MAX_EXECUTABLE_DOWNLOAD_BYTES:
                         raise ValueError("실행파일 다운로드가 150MB 를 초과합니다.")
                     fp.write(chunk)
+        reject_package_file(target)
     except Exception:
         target.unlink(missing_ok=True)
         raise
-    logging.getLogger("web_apk_dl").info(
+    logging.getLogger("web_file_dl").info(
         "실행파일 다운로드 완료: %s → %s (%d bytes)", url[:80], target.name, target.stat().st_size
     )
     return str(target)
@@ -305,6 +291,8 @@ def _apply_gate_safety_net(report_dict: dict, gate_result) -> None:
 
 
 def run_pipeline(payload: AnalyzeRequest) -> dict:
+    if is_package_source(resolve_source(payload)):
+        raise UnsupportedPackage()
     if payload.mode == "context":
         from pipeline.context_analysis import analyze_text
         return analyze_text(
@@ -326,10 +314,7 @@ def run_pipeline(payload: AnalyzeRequest) -> dict:
     if not source:
         raise ValueError("분석할 텍스트 또는 URL을 입력해주세요.")
 
-    # APK/실행파일 *다운로드 링크* 를 넣으면 STT/웹 분석이 아니라 받아서 파일 분석한다.
-    # 무엇인지 *먼저 판단* — 확장자(빠름) 또는 응답 헤더(확장자 없는 토큰/CDN 링크, 예: /api/apk-dummy/{token}).
-    # 다운로드된 파일은 apk_analyzer.is_apk_file 의 ZIP magic byte 로 APK 여부가 확정되어
-    # Phase 0(VT 파일) + Phase 0.6(APK 정적/동적) 으로 흐른다. youtube 등 영상 URL 은 probe skip(STT 경로).
+    # 일반 실행파일 URL은 파일 스캔 경로로 전달한다.
     original_source = source
     downloaded_path: str | None = None
     if is_executable_url(source):

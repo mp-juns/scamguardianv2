@@ -69,7 +69,7 @@ export default function HomeClient({
   const [limitBlockOpen, setLimitBlockOpen] = useState(false);
   const [injectionBlocked, setInjectionBlocked] = useState(false);
   // 진입 후 분석 방식 선택 허브: null = 허브 화면, 'content' = 콘텐츠 입력 폼
-  // (통화는 /live, APK는 /apk 별도 페이지 → 허브에서 Link 이동)
+  // (통화는 /live 별도 페이지 → 허브에서 Link 이동)
   const [mode, setMode] = useState<"content" | null>(initialMode);
 
   useEffect(() => {
@@ -333,23 +333,6 @@ export default function HomeClient({
                   분석 시작 <span aria-hidden>→</span>
                 </span>
               </button>
-
-              {/* APK 분석 — 안드로이드 설치 파일 */}
-              <Link
-                href={demoMode ? "/demo/apk" : "/apk"}
-                className="group flex items-center gap-5 rounded-2xl border border-[#e5e8eb] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.05)] transition hover:border-[#3182f6] hover:shadow-[0_6px_20px_rgba(49,130,246,0.12)]"
-              >
-                <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-[#e8f3ff] text-3xl">📱</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg font-bold text-[#191f28]">APK 분석</span>
-                  <span className="mt-1 block text-sm leading-6 text-[#4e5968]">
-                    안드로이드 설치 파일(.apk)을 올려 악성 앱 신호를 검출해요. 격리 VM 으로만 분석합니다.
-                  </span>
-                </span>
-                <span className="flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-[#8b95a1] transition group-hover:text-[#3182f6]">
-                  분석 시작 <span aria-hidden>→</span>
-                </span>
-              </Link>
 
               {!demoMode ? (
                 <Link

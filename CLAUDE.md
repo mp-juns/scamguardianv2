@@ -131,95 +131,10 @@ ScamGuardian 의 정체성은 **사기 판정 시스템이 아니라 사기 신�
 > 는 *historical* 값으로 일단 보존 — 다음 stage 에서 응답 표면을 deprecate 한다.
 > 새 외부 인터페이스에는 점수·등급 노출 X.
 
-## APK Detection Architecture (3-tier)
-
-한국 보이스피싱 attack chain 의 핵심은 *사이드로딩으로 설치되는 악성 APK* —
-SMS 미끼 → URL 클릭 → APK 다운로드 → 권한 부여 → 통화 가로채기 → 금전 갈취.
-ScamGuardian 이 닿는 자리는 1·2·3 단계 (검출만, 차단 안 함 — 차단은 통합 기업의 책임).
-
-VirusTotal 시그니처 lookup 단독으로는 zero-day APK / polymorphic 변형을 못 잡는다.
-그래서 다음 3 layer 로 보완:
-
-### Tier 1 — VirusTotal 시그니처 매칭 (이미 있음)
+## VirusTotal 시그니처 매칭
 - 70+ 백신 엔진 합의 (다중 출처 검증)
 - 알려진 멀웨어 SHA256 hash lookup
 - **한계**: zero-day, polymorphic, 신규 패밀리 변형 미탐지
-
-### Tier 2 — 정적 분석 Lv 1 (`pipeline/apk_analyzer.analyze_apk_static`)
-- `androguard` 기반 manifest 분석 — `androguard.core.apk.APK`
-- **권한 조합** 검사 — `SEND_SMS` + `READ_SMS` + `BIND_ACCESSIBILITY_SERVICE` 등 4 종 이상 → `apk_dangerous_permissions_combo`
-- **서명 검증** — subject == issuer 휴리스틱 → `apk_self_signed`
-- **패키지명 위장** — 정상 한국 앱 (`com.kakao.talk`, `com.nhn.android.search`, `kr.co.shinhan` 등) typo-squatting → `apk_suspicious_package_name`
-
-### Tier 3 — 심화 정적 분석 Lv 2 (`pipeline/apk_analyzer.analyze_apk_bytecode`)
-- `androguard.misc.AnalyzeAPK` — dex disassemble + xref 분석 (코드 *읽기만*, 실행 X)
-- **의심 API xref**: `SmsManager.sendTextMessage` → `apk_sms_auto_send_code`, `TelephonyManager.listen` → `apk_call_state_listener`, `AccessibilityService` 상속 → `apk_accessibility_abuse`, `DevicePolicyManager.lockNow` → `apk_device_admin_lock`
-- **Hard-coded C&C URL** — IP 직접 / 무료 도메인 (.tk/.ml/.ga/.cf/.gq) / 비표준 포트 → `apk_hardcoded_c2_url`
-- **사칭 키워드 string** — dex string pool 의 검찰·금감원·은행·안전계좌 등 → `apk_impersonation_keywords`
-- **난독화 흔적** — 1-2 글자 클래스명 비율 > 30% + 클래스 50개 이상 → `apk_string_obfuscation`
-
-> ⚠️ **단일 신호로 사기 판정 X** — bytecode 패턴은 false positive 있음 (정상 메신저 앱도 SmsManager 사용 / 정상 앱도 Accessibility 사용 / 뉴스 앱도 일부 키워드). *누적 + 조합* 시점에서만 강한 신호 — 판정은 통합 기업의 자체 logic.
-
-### 알려진 한국 보이스피싱 패밀리 (Tier 2/3 의 reference)
-
-| 패밀리 | 특징 | 출처 |
-|--------|------|------|
-| **SecretCalls / SecretCrow** | 보이스피싱 탐지 앱·보안 서비스로 위장 | S2W TALON 보고서 |
-| **KrBanker** | 한국 은행 앱 (KB·신한·우리·NH 등) UI 사칭 | KISA 분석 보고서 |
-| **MoqHao** | 택배 SMS 위장 (CJ대한통운·한진 등) | KISA·McAfee 합동 추적 |
-
-공통 기술 패턴 (Tier 2/3 신호 design):
-- `SmsManager` 자동 SMS 발송 — 인증번호·OTP 가로채기
-- `TelephonyManager` 통화 상태 감시 — 경찰·금감원 전화 감지
-- `BIND_ACCESSIBILITY_SERVICE` — 다른 앱 화면 가로채기 / 자동 입력
-- `SYSTEM_ALERT_WINDOW` — 가짜 은행 앱 오버레이
-- Hard-coded C&C 서버 URL (보통 동남아 / 중국 ASN)
-- string constants 에 사칭 키워드 ("검찰청", "금융감독원", "보안승급" 등)
-
-### Tier 4 — 동적 분석 Lv 3 (`pipeline/apk_analyzer.analyze_apk_dynamic`, **인터페이스만**)
-
-별도 VM 안 Android 에뮬레이터 stack 에서 APK 를 *실제 실행* 후 behavior 모니터링.
-**현재는 인터페이스 + flag 카탈로그만 박힘** — remote VM 측 서버는 future work
-(v3.5 sandbox VM 패턴과 동일하게 별도 호스트 분리).
-
-**5 종 candidate flag** (status=COMPLETED 일 때만 검출 신호화):
-- `apk_runtime_c2_network_call` — 에뮬레이터 outbound 가 알려진 C&C 도메인·IP 호출
-- `apk_runtime_sms_intercepted` — 가상 SMS 수신 시 자동 가로채기·재전송 동작
-- `apk_runtime_overlay_attack` — 정상 은행 앱 위에 가짜 화면 띄우는 동작
-- `apk_runtime_credential_exfiltration` — 자격증명·민감정보 외부 송신 (Frida hook)
-- `apk_runtime_persistence_install` — 재부팅 시 자동 시작 / DeviceAdmin enable
-
-**환경변수 (모두 옵션, 기본 비활성)**:
-- `APK_DYNAMIC_ENABLED` — `0` (기본) / `1`. 기본 비활성 — 호스트 안전.
-- `APK_DYNAMIC_BACKEND` — `auto` / `local` / `remote`. auto 면 REMOTE_URL+TOKEN 둘 다 있을 때만 remote.
-- `APK_DYNAMIC_REMOTE_URL` / `APK_DYNAMIC_REMOTE_TOKEN` — 별도 VM 주소·인증 토큰
-- `APK_DYNAMIC_TIMEOUT` — emulator run timeout (초, 기본 180)
-
-**HARD BLOCK 정책**: `backend=local` 은 어떤 경우에도 활성화하지 않는다 — 호스트에서
-APK 실행하면 멀웨어 감염 위험. 활성 시 즉시 `status=BLOCKED_LOCAL` 반환. v3.5
-sandbox.py 의 격리 정책과 동일.
-
-> ⚠️ 동적 분석은 정적보다 false positive 적지만 (실제 행동 관찰), Identity Boundary
-> 일관 — 단일 신호로 사기 판정 X. 검출 보고만, 판정은 통합 기업.
-
-### 미구현 / future work
-
-- **Lv 3 remote VM 측 서버** — Android 에뮬레이터 + Frida hook + MobSF 통합 stack.
-  v3.5 sandbox_server/ 와 동일하게 별도 VM/VPS 에 배포. 5-7 주 작업 분량.
-- **Lv 4-5: 멀티-스테이지 / 행위 클러스터링** — 한 번의 실행이 아닌 복수 시나리오
-  (가짜 SMS 수신 / 가상 은행 앱 설치 / 가상 콜백 등) 에서의 일관된 행동 클러스터링.
-  학부 단계 가능 범위 밖 — *호스트 위험 상승* 가능성 + 별도 인프라 필요.
-
-### 검출률에 대한 정직한 표현
-
-학술 문헌 기준 정적 분석 검출률은 **60-80%** (Arzt et al. 2014 FlowDroid, Allix et al.
-2016 AndroZoo, Wei et al. 2018 DeepGini 등 측정값 범위). 정교하게 난독화·packing·
-reflection 다 쓴 APK 는 정적 분석 영역 밖이며, 그건 진짜 동적 분석 (future work) 자리.
-
-ScamGuardian 의 차별화는 **"100% 잡는다"** 가 아니라 **"VirusTotal·시티즌코난 등
-시그니처 솔루션이 zero-day 에 약한 부분을 bytecode 패턴 분석으로 보완하는 reference
-architecture"**. 검출된 신호는 학술/법적 근거와 함께 transparent 하게 보고하고,
-판정은 통합 기업이 자기 risk tolerance 에 따라 한다 (Identity Boundary).
 
 ## 개발 실행 명령
 
@@ -720,7 +635,7 @@ python scripts/aihub.py download-labels 98 --domain 금융 --dry-run
 - IMAGE / PDF 면 webhook 핸들러가 `_kakao_materialize_url()` 로 카카오 CDN URL → `.scamguardian/uploads/kakao/{uuid}.{ext}` 다운로드 → 로컬 경로로 source 교체
 - 그 후 기존 `_kakao_start_context_collection()` 흐름 그대로 — `stt.transcribe()` 가 vision 자동 라우팅
 - `format_question` / `format_analyzing` / `format_queued` 모두 IMAGE/PDF 메시지 추가
-- **실전 발견** (2026-04-30): 카카오 *챗봇 채널* 은 PDF 첨부 자체 차단 — 이미지는 utterance 필드에 CDN URL 박혀서 도착 (action.params 가 아님). detector fallback (action_params 의 *모든* 키 훑어 URL 분류) 추가. APK/EXE/DMG 등 실행파일 URL 도 InputType.FILE 로 분류해 VT 파일 스캔 강제.
+- **실전 발견** (2026-04-30): 카카오 *챗봇 채널* 은 PDF 첨부 자체 차단 — 이미지는 utterance 필드에 CDN URL 박혀서 도착 (action.params 가 아님). detector fallback (action_params 의 *모든* 키 훑어 URL 분류) 추가. EXE/DMG 등 실행파일 URL 도 InputType.FILE 로 분류해 VT 파일 스캔 강제.
 
 ## v3.5 신규 시스템 (2026-04-30)
 
@@ -774,7 +689,7 @@ VT 시그니처 lookup 의 한계(zero-day 피싱 못 잡음)를 정면 돌파. 
 ### 카카오 webhook 이미지·실행파일 (v3.5)
 
 - **이미지**: utterance 필드 안 카카오 CDN URL → detector 자동 인식 → `_kakao_materialize_url` 다운로드 → Phase 0 VT 검사 + Phase 0.5 디토네이션 (URL 인 경우)
-- **APK/EXE/DMG**: detector 가 `_EXECUTABLE_URL_RE` 로 `InputType.FILE` 분류 → 다운로드 → Phase 0 VT 파일 스캔 (URL 페이지 스캔 X)
+- **EXE/DMG**: detector 가 `_EXECUTABLE_URL_RE` 로 `InputType.FILE` 분류 → 다운로드 → Phase 0 VT 파일 스캔 (URL 페이지 스캔 X)
 - **PDF**: 카카오 챗봇 클라이언트에서 첨부 자체 차단 — 사용자 안내 필요 ("캡쳐 이미지 또는 클라우드 링크")
 
 ### Whisper 비용 추적 (v3.5 버그 수정)
@@ -799,7 +714,7 @@ pytest tests/test_sandbox_parser.py -v   # v3.5 sandbox dispatch + scoring
 - `test_platform_api_keys.py` (5) + `test_platform_usd_cap.py` (3)
 - `test_cost_pricing.py` (4)
 - `test_safety_parser.py` (3) + `test_safety_scoring.py` (4)
-- `test_kakao_detect_input.py` (14, custom param + APK URL 포함) + `test_kakao_system_commands.py` (4)
+- `test_kakao_detect_input.py` (custom param 및 실행파일 URL 포함) + `test_kakao_system_commands.py` (4)
 - `test_sandbox_parser.py` (15, **v3.5** — backend dispatch + scoring + screenshot)
 - `test_v4_whisper_chunker.py` (4)
 

@@ -28,6 +28,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from api_server_pkg.upload_guard import validate_upload
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 router = APIRouter()
@@ -53,6 +54,7 @@ async def live_analyze(
 ) -> dict:
     import asyncio
 
+    await validate_upload(file)
     if not file.filename:
         raise HTTPException(status_code=400, detail="업로드된 파일 이름이 비어 있습니다.")
 

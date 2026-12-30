@@ -106,9 +106,6 @@ class DetectionReport:
     rag_context: dict[str, Any] | None = None
     safety_check: dict[str, Any] | None = None
     sandbox_check: dict[str, Any] | None = None
-    apk_static_check: dict[str, Any] | None = None
-    apk_bytecode_check: dict[str, Any] | None = None
-    apk_dynamic_check: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -133,9 +130,6 @@ class DetectionReport:
             "rag_context": self.rag_context,
             "safety_check": self.safety_check,
             "sandbox_check": self.sandbox_check,
-            "apk_static_check": self.apk_static_check,
-            "apk_bytecode_check": self.apk_bytecode_check,
-            "apk_dynamic_check": self.apk_dynamic_check,
         }
 
 
@@ -200,9 +194,6 @@ def detect(
     classifier_original: ClassificationResult | None = None,
     safety_result: Any = None,
     sandbox_result: Any = None,
-    apk_static_result: Any = None,
-    apk_bytecode_result: Any = None,
-    apk_dynamic_result: Any = None,
 ) -> DetectionReport:
     """
     검증·LLM·safety·sandbox 결과를 종합해 *검출 신호* list 를 만든다.
@@ -286,58 +277,6 @@ def detect(
                     sb_evidence_base + [f"리디렉션 횟수: {redirect_count}"],
                 )
 
-    # ─── Stage 2 APK 정적 분석 Lv 1 (manifest·권한·서명) ───
-    if apk_static_result is not None:
-        for flag in getattr(apk_static_result, "detected_flags", []) or []:
-            if flag in seen_flags:
-                continue
-            if flag not in DETECTED_FLAGS:
-                continue  # 알 수 없는 flag 차단
-            seen_flags.add(flag)
-            pkg = getattr(apk_static_result, "package_name", "") or ""
-            evidence = [f"package: {pkg}"] if pkg else []
-            detected.append(_make_signal(
-                flag=flag,
-                description="[Stage 2 APK 정적 분석] manifest·권한·서명 Lv 1",
-                detection_source="static_lv1",
-                evidence=evidence,
-            ))
-
-    # ─── Stage 3 APK 심화 정적 분석 Lv 2 (dex bytecode 패턴) ───
-    if apk_bytecode_result is not None:
-        for flag in getattr(apk_bytecode_result, "detected_flags", []) or []:
-            if flag in seen_flags:
-                continue
-            if flag not in DETECTED_FLAGS:
-                continue
-            seen_flags.add(flag)
-            detected.append(_make_signal(
-                flag=flag,
-                description="[Stage 3 APK 심화 정적 분석] dex bytecode 패턴 매칭 Lv 2",
-                detection_source="static_lv2",
-                evidence=[],
-            ))
-
-    # ─── Stage 4 APK 동적 분석 Lv 3 (격리 VM 에뮬레이터) ───
-    # 기본 비활성. status=COMPLETED 일 때만 detected_flags 신호화.
-    if apk_dynamic_result is not None:
-        if getattr(apk_dynamic_result, "status", None) is not None:
-            status_val = apk_dynamic_result.status.value if hasattr(apk_dynamic_result.status, "value") else str(apk_dynamic_result.status)
-            if status_val == "completed":
-                for flag in getattr(apk_dynamic_result, "detected_flags", []) or []:
-                    if flag in seen_flags:
-                        continue
-                    if flag not in DETECTED_FLAGS:
-                        continue
-                    seen_flags.add(flag)
-                    detected.append(_make_signal(
-                        flag=flag,
-                        description="[Stage 4 APK 동적 분석] 격리 VM 에뮬레이터 behavior 관찰 Lv 3",
-                        detection_source="dynamic_lv3",
-                        evidence=[f"backend: {apk_dynamic_result.backend}"],
-                    ))
-
-    # ─── Phase 4 검증 신호 ───
     for vr in verification_results:
         if not vr.triggered:
             continue
@@ -401,7 +340,4 @@ def detect(
         rag_context=rag_context,
         safety_check=safety_result.to_dict() if safety_result is not None and hasattr(safety_result, "to_dict") else None,
         sandbox_check=sandbox_result.to_dict() if sandbox_result is not None and hasattr(sandbox_result, "to_dict") else None,
-        apk_static_check=apk_static_result.to_dict() if apk_static_result is not None and hasattr(apk_static_result, "to_dict") else None,
-        apk_bytecode_check=apk_bytecode_result.to_dict() if apk_bytecode_result is not None and hasattr(apk_bytecode_result, "to_dict") else None,
-        apk_dynamic_check=apk_dynamic_result.to_dict() if apk_dynamic_result is not None and hasattr(apk_dynamic_result, "to_dict") else None,
     )

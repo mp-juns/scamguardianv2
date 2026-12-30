@@ -39,6 +39,7 @@ import time
 from pathlib import Path
 from typing import AsyncIterator
 
+from api_server_pkg.upload_guard import validate_upload
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
@@ -308,6 +309,7 @@ async def analyze_stream(
     file: UploadFile = File(...),
     chunk_seconds: int = Form(60),
 ) -> StreamingResponse:
+    await validate_upload(file)
     if not file.filename:
         raise HTTPException(status_code=400, detail="업로드된 파일 이름이 비어 있습니다.")
     if chunk_seconds < 5 or chunk_seconds > 600:

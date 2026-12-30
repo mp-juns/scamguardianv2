@@ -148,13 +148,12 @@ def test_existing_flag_rationale_unchanged():
 def test_existing_flag_labels_ko_unchanged():
     assert FLAG_LABELS_KO["personal_info_request"] == "개인정보 요구"
     assert FLAG_LABELS_KO["abnormal_return_rate"] == "비정상적 고수익 주장"
-    # 51개 라벨이 그대로
-    assert len(FLAG_LABELS_KO) >= 51
+    assert set(FLAG_LABELS_KO) == set(DETECTED_FLAGS)
 
 
-def test_detected_flags_unchanged():
-    # Stage 3 가 DETECTED_FLAGS 를 줄이지 않았다 (절대 11개로 교체 X)
-    assert len(DETECTED_FLAGS) >= 51
+def test_detected_flags_match_retained_catalog():
+    assert len(DETECTED_FLAGS) == len(set(DETECTED_FLAGS)) == 40
+    assert set(FLAG_RATIONALE) == set(DETECTED_FLAGS)
 
 
 # ── FLAG_GROUPS 무결성 ──

@@ -20,7 +20,7 @@ export type MlPart = {
 };
 
 export const RUNTIME_PHASES: RuntimePhase[] = [
-  { num: 0, title: "안전성 검사", desc: "VirusTotal URL/파일 시그니처 조회", demoHref: "/demo/apk", demoBadge: "APK·파일" },
+  { num: 0, title: "안전성 검사", desc: "VirusTotal URL/파일 시그니처 조회" },
   { num: 1, title: "글자로 바꾸기", desc: "음성·이미지·PDF → 텍스트", demoHref: "/demo/live", demoBadge: "Live v4" },
   { num: 2, title: "유형 가려내기", desc: "12종 사기 유형 분류", demoHref: "/demo/content", demoBadge: "시연" },
   { num: 3, title: "단어 뽑기", desc: "GLiNER 엔티티 추출 + RAG", demoHref: "/demo/content", demoBadge: "시연" },

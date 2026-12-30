@@ -141,7 +141,6 @@ def _build_ml_snapshot() -> dict[str, Any]:
         "runtime_demos": [
             {"id": "live", "title": "실시간 통화 분석", "href": "/demo/live", "badge": "Live v4"},
             {"id": "content", "title": "콘텐츠 분석 (텍스트·URL·파일)", "href": "/demo/content", "badge": "시연"},
-            {"id": "apk", "title": "APK 검사 데모", "href": "/demo/apk", "badge": "시연"},
         ],
     }
 

@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import type { DemoMode } from "../../lib/demoArchitectureDetails";
 import type { DemoSnapshot } from "../../lib/pipelineArchitecture";
 
-import ApkLayerDiagram from "./ApkLayerDiagram";
 import ContentTrainingMap from "./ContentTrainingMap";
 import LiveArchitectureMap from "./LiveArchitectureMap";
 
@@ -54,7 +53,6 @@ const CONTENT_FALLBACK_SNAPSHOT: DemoSnapshot = {
   runtime_demos: [
     { id: "live", title: "실시간 통화 분석", href: "/demo/live", badge: "Live v4" },
     { id: "content", title: "콘텐츠 분석 (텍스트·URL·파일)", href: "/demo/content", badge: "시연" },
-    { id: "apk", title: "APK 검사 데모", href: "/demo/apk", badge: "시연" },
   ],
 };
 
@@ -98,19 +96,15 @@ export default function DemoImplementationSection({ mode }: { mode: DemoMode }) 
         </Link>
       </div>
 
-      {mode === "apk" ? (
-        <ApkLayerDiagram />
-      ) : mode === "live" ? (
+      {mode === "live" ? (
         <LiveArchitectureMap />
-      ) : mode === "content" ? (
-        <ContentTrainingMap snap={snap ?? CONTENT_FALLBACK_SNAPSHOT} />
       ) : (
-        null
+        <ContentTrainingMap snap={snap ?? CONTENT_FALLBACK_SNAPSHOT} />
       )}
 
       {(snap ?? (mode === "content" ? CONTENT_FALLBACK_SNAPSHOT : null))?.runtime_demos?.length ? (
         <div className="mt-6 flex flex-wrap justify-center gap-2 border-t border-[#f2f4f6] pt-6">
-          {(snap ?? CONTENT_FALLBACK_SNAPSHOT).runtime_demos.map((d) => (
+          {(snap ?? CONTENT_FALLBACK_SNAPSHOT).runtime_demos.filter((d) => d.href === "/demo/live" || d.href === "/demo/content").map((d) => (
             <Link
               key={d.id}
               href={d.href}

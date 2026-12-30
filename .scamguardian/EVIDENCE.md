@@ -5,10 +5,8 @@
 **작성 원칙**: 영어 줄임말·전문 용어가 처음 등장할 때마다 한국어로 풀어쓰며, 각 학술·법령 인용이 *우리 코드의 어디에 박혀 있는지* 끝에 명시합니다.
 
 **v1.5 변경 사항**:
-1. **카테고리 E (한국 표적 신호) 복원** — 카카오톡 위장 / 택배 SMS / 청첩장 / 부고장 / 금융기관 사칭 5개 한국 공격 시나리오를 *개념 인덱스*로 §5 에 복원하고, 각각을 코드의 *기존 실존 flag* (`apk_suspicious_package_name`, `impersonation_family`, `smishing_link_detected`, `prepayment_requested`, `fss_not_registered`, `fake_government_agency`) 에 정확히 매핑.
-2. **§10.2 한국 법령 일람 일관성 보완** — 본문 인용 법령 vs 일람 누락 항목 5개 추가 (특정금융정보법, 대부업법, 직업안정법, 약사법, 전기통신사업법).
-3. **§8 (Lv 3 동적 분석) narrative 강화** — *interface-first* 설계 의도 명시 (§8.0 신규), §8.1~§8.5 각 신호 헤더에 구현 상태 표기 (🚧 인터페이스 정의 완료 / 외부 격리 VM 통합 시 작동), §0.7 표 last row 갱신.
-4. **카테고리 시프트** — v1.4 §5 (APK Lv 1) → v1.5 §6, §6 (Lv 2) → §7, §7 (Lv 3) → §8, §8 (가이드라인) → §9, §9 (Bibliography) → §10, §10 (Caveats) → §11. 본문 cross-reference 도 함께 갱신.
+1. **카테고리 E (한국 표적 신호) 복원** — 카카오톡 위장 / 택배 SMS / 청첩장 / 부고장 / 금융기관 사칭 5개 한국 공격 시나리오를 *개념 인덱스*로 §5 에 복원하고, 각각을 코드의 *기존 실존 flag* (`impersonation_family`, `smishing_link_detected`, `prepayment_requested`, `fss_not_registered`, `fake_government_agency`) 에 정확히 매핑.
+2. **§7.2 한국 법령 일람 일관성 보완** — 본문 인용 법령 vs 일람 누락 항목 5개 추가 (특정금융정보법, 대부업법, 직업안정법, 약사법, 전기통신사업법).
 
 ---
 
@@ -72,11 +70,6 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 | **API** (Application Programming Interface) | *프로그램끼리 통신할 때 사용하는 약속된 인터페이스* |
 | **OTP** (One-Time Password) | *일회용 비밀번호* — 은행 인증 시 받는 6자리 숫자 |
 | **C&C 서버** (Command-and-Control) | *해커가 멀웨어를 원격 조종하는 명령·제어 서버* |
-| **APK** (Android Package) | *안드로이드 앱 설치 파일* (`.apk` 확장자) |
-| **dex** (Dalvik Executable) | *안드로이드 앱 안의 실행 코드* — 자바 컴파일 결과 |
-| **bytecode** | *기계어 직전의 중간 코드* — 사람도 어느 정도 읽을 수 있습니다 |
-| **xref** (Cross-Reference) | *코드 안에서 어떤 함수가 호출되는 지점들* |
-| **manifest** (`AndroidManifest.xml`) | *앱이 요구하는 권한·구성 요소를 선언한 파일* |
 | **CA** (Certificate Authority) | *공인 인증서를 발급하는 기관* (예: 한국정보인증) |
 | **typosquatting** | *오타 유도 위장 도메인* — 예: `kakaotalkk.com` (가짜) vs `kakaotalk.com` (진짜) |
 | **smishing** (SMS + phishing) | *문자 메시지 피싱* — 가짜 링크 클릭 유도 |
@@ -90,8 +83,6 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 
 검출 신호 중 일부는 *정상 콘텐츠에서도 흔히 나타납니다*. 단독 사용 시 **거짓 양성** (false positive — *정상인데 위험으로 잘못 판단*) 위험이 큽니다.
 
-- `apk_self_signed` (자체 서명) — 정상 사이드로딩 앱도 자체 서명을 사용합니다
-- `apk_string_obfuscation` (난독화) — 정상 앱도 ProGuard 같은 표준 도구를 사용합니다
 - `suspicious_writing_style` (이상한 문체) — 정상 외국인이 쓴 한국어일 수 있습니다
 - `ai_generated_content_suspected` (AI 생성 의심) — 정상 AI 활용 콘텐츠가 가능합니다
 
@@ -130,9 +121,6 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 |---|---|---|
 | Phase 0 (안전성) | `pipeline/safety.py` | `malware_detected`, `phishing_url_confirmed`, `suspicious_*_signal` |
 | Phase 0.5 (격리 브라우저 분석) | `pipeline/sandbox.py` | `sandbox_password_form_detected`, `sandbox_auto_download_attempt` 외 |
-| Phase 0.6 — APK 정적 Lv 1 | `pipeline/apk_analyzer.analyze_apk_static` | `apk_dangerous_permissions_combo`, `apk_self_signed`, `apk_suspicious_package_name` |
-| Phase 0.6 — APK 심화 정적 Lv 2 | `pipeline/apk_analyzer.analyze_apk_bytecode` | `apk_sms_auto_send_code`, `apk_call_state_listener`, `apk_accessibility_abuse` 외 |
-| Phase 0.6 — APK 동적 Lv 3 *(interface-first)* | `pipeline/apk_analyzer.analyze_apk_dynamic` | `apk_runtime_*` 5종 — interface 만 박혀 있으며, 외부 격리 가상머신 통합은 future work 입니다. 로컬 실행은 5단계 enum (`APKDynamicStatus`) 으로 영구 차단됩니다 |
 | Phase 4 (인터넷 교차 검증) | `pipeline/verifier.py` | `urgent_transfer_demand`, `fake_government_agency`, `phone_scam_reported` 외 텍스트 신호 |
 | LLM 보조 검출 | `pipeline/llm_assessor.py` | LLM 이 추가 제안하며, 신뢰도 임계값 (0.75) 통과 시 채택됩니다 |
 
@@ -449,28 +437,7 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 ⚖️ [인터넷주소자원법 제12조](https://www.law.go.kr/법령/인터넷주소자원에관한법률) — 부정한 목적의 도메인 등록을 금지합니다.
 ⚖️ 「부정경쟁방지 및 영업비밀보호에 관한 법률」 제2조 제1호 아목
 
-**🔗 코드 매핑**: 우리는 *APK 패키지명 위장* 검출 (`apk_suspicious_package_name`) 에 이 학술 근거를 적용합니다 — `pipeline/apk_analyzer._is_suspicious_impersonation()` 에서 정상 한국 앱 list (kakao/naver/은행) 와 명시적으로 비교합니다.
-
----
-
-### 3.4 `apk_impersonation_keywords` — 사칭 키워드
-
-**학술 근거**:
-📖 **Kim et al. (2022) HearMeOut** — *"Detecting voice phishing activities in Android"* (안드로이드의 보이스피싱 활동 검출). **MobiSys '22** (*모바일 시스템 학회*) 422–435쪽 — **한국 1,017개 보이스피싱 앱을 분석한 연구입니다.** DOI: [10.1145/3498361.3538939](https://doi.org/10.1145/3498361.3538939) ⭐ *우리 시스템의 한국 표적 검출의 핵심 학술 근거입니다.*
-📖 **Stajano & Wilson (2011)** §"Social Compliance Principle" — *권위 신호* 활용. DOI: [10.1145/1897852.1897872](https://doi.org/10.1145/1897852.1897872)
-
-**한국 법령**:
-⚖️ 형법 제225·227·230조 (공문서 위조·허위·부정행사)
-⚖️ 통신사기피해환급법 제2조 제2호
-
-**정부 자료**:
-📊 **경찰청 [「2025년 1분기 보이스피싱 현황」](https://www.police.go.kr/), 2025.04.27 — 위험 키워드를 공식 공개했습니다**: 사건조회·특급보안·엠바고·약식조사·자산검수·자산이전·감상문 제출.
-
-**🔗 코드 매핑**:
-- 신호: `apk_impersonation_keywords`
-- 검출: `pipeline/apk_analyzer._contains_string_keywords()` 가 APK 의 *dex 문자열 풀* (앱 안에 박힌 문자열) 을 검사합니다.
-- 키워드 정의: `pipeline/apk_analyzer._IMPERSONATION_KEYWORDS` (frozenset 14종): 검찰·경찰·금감원·금융감독원·수사·구속·체포·고소·안전계좌·보안승급·보안카드·사칭·피해자·압수수색이 들어 있습니다.
-- 학술 근거 동반: `pipeline/config.py:FLAG_RATIONALE["apk_impersonation_keywords"]` (Cialdini Authority + Stajano-Wilson + S2W TALON 인용)
+**🔗 코드 매핑**: `pipeline/text_rules.py`의 `_suspicious_url_reason()`은 의심 도메인을 검사합니다.
 
 ---
 
@@ -554,11 +521,11 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 
 ## 5. 카테고리 E — 한국 표적 신호
 
-> **이 카테고리는 *개념 인덱스* 입니다.** 5개 항목은 한국 사기 생태계에서 자주 관찰되는 *공격 시나리오* 이며, 각 시나리오는 코드의 *기존 실존 flag* 한 개 이상으로 검출됩니다. 즉 *"카카오톡 위장"* 자체가 별도 flag 키는 아니지만, 코드의 `apk_suspicious_package_name` + `impersonation_family` 두 flag 가 결합되어 이 시나리오를 커버합니다. 한국 보이스피싱·메신저피싱·스미싱 통계 (금감원·경찰청·KISA·과기정통부) 와 산업 보고서 (S2W TALON SecretCalls·HeadCalls·KrBanker) 의 *지역 특이 (regional-specific) 단서* 가 어떻게 우리 코드의 일반 신호로 environment 되어 있는지 추적하는 섹션입니다.
+> **이 카테고리는 개념 인덱스입니다.** 한국에서 자주 관찰되는 5개 공격 시나리오와 기존 신호의 관계를 설명합니다. 개별 시나리오가 독립적인 검출 항목인 것은 아닙니다.
 
 ### 5.1 카카오톡 위장 패턴 (개념: `kakao_impersonation`)
 
-**우리가 검출하는 것**: SMS·메신저·APK 패키지명에서 카카오톡 공식 발송으로 위장한 패턴, 가짜 카카오 도메인, 카카오 사칭 패키지명 (`com.kakao.talk.fake` 등 typo-squatting) 입니다.
+**확인할 단서**는 SMS·메신저에서 공식 발송 또는 지인을 사칭하는 표현과 가짜 도메인입니다.
 
 **왜 위험한가 (학술 근거)**:
 
@@ -581,9 +548,6 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 
 **🔗 우리 코드의 어디**:
 
-이 시나리오는 다음 *기존 실존 flag* 두 개의 결합으로 검출됩니다:
-
-- **`apk_suspicious_package_name`** (Stage 2 Lv 1) — `pipeline/apk_analyzer.py:_LEGITIMATE_PACKAGE_PATTERNS` 에 `com.kakao.talk` 외 16개 정상 한국 앱 prefix 가 명시되어 있고, `_is_suspicious_impersonation()` 가 이를 기준으로 typo-squatting 을 매칭합니다. 학술 근거는 `pipeline/config.py:FLAG_RATIONALE["apk_suspicious_package_name"]` 에 박혀 있습니다 (S2W TALON KrBanker + Cialdini Authority 인용).
 - **`impersonation_family`** (메신저피싱 일반) — `pipeline/config.py:FLAG_RATIONALE["impersonation_family"]` 에 Cialdini Liking + Whitty 2013 + 금감원 메신저피싱 통계 인용이 박혀 있고, `pipeline/verifier.py` 와 `pipeline/llm_assessor.py` 에서 검출됩니다.
 
 **신뢰도**: 강(S) — 학술 (Kim 2022 HearMeOut MobiSys'22) + 법령 (부정경쟁방지법·상표법·통신사기피해환급법) + 통계 (금감원 33.7%) 3축
@@ -646,7 +610,7 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 **🔗 우리 코드의 어디**:
 
 - **`smishing_link_detected`** — 5.2 와 동일한 flag 가 청첩장 시나리오를 커버합니다.
-- 사칭 키워드 단서 — `pipeline/apk_analyzer._IMPERSONATION_KEYWORDS` (APK 시) / `pipeline/llm_assessor.py` (텍스트 시) 가 *결혼식·청첩장* 등 지인 사칭 키워드를 LLM 의미 분석으로 잡습니다.
+- 사칭 키워드 단서 — `pipeline/llm_assessor.py` (텍스트 시) 가 *결혼식·청첩장* 등 지인 사칭 키워드를 LLM 의미 분석으로 잡습니다.
 - ⚠️ *현재 코드에 "청첩장 자체" 별도 flag 는 없습니다.* 지인 사칭 + 단축 URL + 의심 도메인의 *조합* 으로 검출되며, 명시적 sub-flag 는 future work 입니다.
 
 **신뢰도**: 중(M) — 정부 자료 강, 학술 약
@@ -717,308 +681,12 @@ VirusTotal (*바이러스토탈* — 한 번에 70개 백신 엔진 결과를 �
 - **`fss_not_registered`** — 자본시장법 제11조·제17조 등록 부재. `pipeline/verifier.py` 가 금감원 등록 DB 조회 결과 반영.
 - **`fake_government_agency`** — 검찰·경찰·금감원·국세청·은행 사칭의 일반 신호. Cialdini Authority + 형법 제225조 인용 박힘. `pipeline/llm_assessor.py` 가 LLM 의미 분석.
 - (추가) **`personal_info_request`** — 주민번호·OTP·계좌번호 요구 (가짜 은행 시나리오에서 동시 발생).
-- (추가) **`apk_suspicious_package_name`** — 가짜 은행 APK (`com.kbstar.kbbank.fake` 등) 검출 시 동시 발동.
 
 **신뢰도**: 강(S) — 학술 (Kim 2022 ⭐ + Stajano-Wilson ⭐ + Cialdini) + 법령 (은행법·자본시장법·형법·통신사기피해환급법) + 통계 (금감원 35.2% 1위 + 경찰청 + S2W TALON HeadCalls) 3축 모두 강
 
 ---
 
-## 6. 카테고리 F — APK 정적 분석 Lv 1
-
-> **Lv 1 정적 분석** — APK 파일의 *manifest* (선언서) + *권한* + *서명* 만 보는 분석입니다. 코드는 보지 않습니다.
-
-### 6.1 `apk_dangerous_permissions_combo` — 위험 권한 4종 이상 조합
-
-**우리가 검출하는 것**: SEND_SMS (SMS 보내기) + READ_SMS (SMS 읽기) + BIND_ACCESSIBILITY_SERVICE (접근성 서비스 — *다른 앱 화면 가로채기 가능*) + SYSTEM_ALERT_WINDOW (다른 앱 위에 창 띄우기) 등 **위험 권한 4종 이상** 을 동시에 요청하는 패턴입니다.
-
-**왜 위험한가**:
-
-📖 **Arp, Spreitzenbarth, Hübner, Gascon, & Rieck (2014)** — [*"DREBIN: Effective and Explainable Detection of Android Malware in Your Pocket"*](https://www.ndss-symposium.org/wp-content/uploads/2017/09/11_3_1.pdf) (안드로이드 멀웨어의 효율적·설명 가능한 검출). **NDSS 2014**. DOI: [10.14722/ndss.2014.23247](https://doi.org/10.14722/ndss.2014.23247) ⭐
-- §III.A "Permissions" feature set — *권한 조합* 만으로도 악성 앱 **94% 검출률** 을 달성한 안드로이드 멀웨어 검출의 표준 baseline 입니다.
-
-📖 **Felt, Chin, Hanna, Song, & Wagner (2011)** — *"Android Permissions Demystified"* (안드로이드 권한 해부). **ACM CCS 2011**. DOI: [10.1145/2046707.2046779](https://doi.org/10.1145/2046707.2046779)
-
-📖 **Mariconti et al. (2017)** — [*"MaMaDroid: Detecting Android malware by building Markov chains of behavioral models"*](https://arxiv.org/abs/1612.04433). **NDSS 2017**. DOI: [10.14722/ndss.2017.23353](https://doi.org/10.14722/ndss.2017.23353)
-- 풀이: *권한 + API 호출 시퀀스를 **마코프 연쇄** (Markov chain — 상태 전환 확률 모델) 로 모델링한 차세대 악성 앱 검출 기법입니다.*
-
-**한국 법령**:
-⚖️ 정보통신망법 제48조 제2항 (악성프로그램 정의)
-⚖️ 개인정보보호법 제15·17·22조 (수집·이용·제3자 제공 동의 원칙)
-
-**정부·산업 자료**:
-📊 [Google Play Console — *Use of SMS or Call Log permission groups*](https://support.google.com/googleplay/android-developer/answer/9047303) (구글 플레이 콘솔 — *SMS·통화기록 권한 그룹 사용 정책*)
-📊 [Android Open Source Project — *Permissions* 9개 dangerous group](https://developer.android.com/guide/topics/permissions/overview)
-
-**🔗 코드 매핑**:
-- 신호: `apk_dangerous_permissions_combo`
-- 검출: `pipeline/apk_analyzer.py:_DANGEROUS_PERMISSION_COMBO` (frozenset — *변경 불가능한 집합*) 7종이 정의되어 있습니다: SEND_SMS / READ_SMS / RECEIVE_SMS / READ_CALL_LOG / PROCESS_OUTGOING_CALLS / BIND_ACCESSIBILITY_SERVICE / SYSTEM_ALERT_WINDOW
-- 임계: `_DANGEROUS_PERMISSION_THRESHOLD = 4` — *4종 이상 동시* 보유 시 검출됩니다.
-- 진입: `pipeline/apk_analyzer.analyze_apk_static()`
-- 학술 근거: `pipeline/config.py:FLAG_RATIONALE["apk_dangerous_permissions_combo"]` 에 S2W TALON SecretCalls + DREBIN 인용이 박혀 있습니다.
-
----
-
-### 6.2 `apk_self_signed` — 자체 서명 인증서 (단독 사용 비권장)
-
-**학술 근거**:
-📖 **Truong et al. (2014)** — *"The Company You Keep: Mobile Malware Infection Rates and Inexpensive Risk Indicators"* (어울리는 친구가 누구인가: 모바일 멀웨어 감염률과 저비용 위험 지표). **WWW 2014**. arXiv: [1312.3245](https://arxiv.org/abs/1312.3245)
-
-**산업 자료**:
-📊 [Palo Alto Networks Unit42 — *Bad Certificate Management in Google Play Store*](https://unit42.paloaltonetworks.com/bad-certificate-management-google-play-store/), 2014
-📊 [Android Partner Vulnerability Initiative](https://bugs.chromium.org/p/apvi/), 2022.11 — Samsung·LG·Mediatek 플랫폼 인증서 유출 사례입니다.
-
-**🔗 코드 매핑**:
-- 신호: `apk_self_signed`
-- 검출: `pipeline/apk_analyzer._check_self_signed()` 가 `androguard.core.apk.APK.get_certificates_v3/v2/v1()` + asn1crypto 라이브러리로 *subject* (서명자) == *issuer* (발급자) 를 비교합니다.
-- ⚠️ 거짓 양성 위험이 있습니다 — 정상 사이드로딩 앱도 자체 서명을 사용하므로 단독 사용은 권장하지 않습니다 (FLAG_RATIONALE 본문에 명시되어 있습니다).
-
----
-
-### 6.3 `apk_suspicious_package_name` — 패키지명 위장
-
-**학술 근거**:
-📖 **Zhou & Jiang (2012)** — *"Dissecting Android malware: Characterization and evolution"*. **IEEE S&P 2012** 95–109쪽. DOI: [10.1109/SP.2012.16](https://doi.org/10.1109/SP.2012.16)
-📖 **Truong et al. (2014)** — *"the name `com.facebook.katana` is used in many malware packages"*. arXiv: [1312.3245](https://arxiv.org/abs/1312.3245)
-
-**산업 자료**: S2W TALON SecretCalls·TheftCalls·HeadCalls 보고서
-
-**🔗 코드 매핑**:
-- 신호: `apk_suspicious_package_name`
-- 검출: `pipeline/apk_analyzer._is_suspicious_impersonation()` 가 typo-squatting 패턴을 매칭합니다.
-- 정상 한국 앱 list: `_LEGITIMATE_PACKAGE_PATTERNS` — `com.kakao.talk`, `com.nhn.android.search`, `kr.co.shinhan`, `com.kbstar.kbbank` 등 **16개** 가 들어 있습니다.
-- 의심 접미사: `_SUSPICIOUS_PACKAGE_SUFFIXES` — fake/test/_v2/_new/official 등 7종입니다.
-
----
-
-## 7. 카테고리 G — APK 심화 정적 분석 Lv 2 (bytecode)
-
-> **Lv 2 심화 정적 분석** — APK 의 *dex 바이트코드* (실행 코드) 를 *역어셈블* (disassemble — 기계어에 가까운 코드를 사람이 읽을 수 있게 변환) 해서 *어떤 함수가 어디서 호출되는지* 를 분석합니다. **여전히 코드 실행은 하지 않습니다.**
-
-### 7.1 `apk_sms_auto_send_code` — SMS 자동 발송 코드
-
-**학술 근거**:
-📖 **Arp et al. (2014) DREBIN**, §III.B "API calls" feature. DOI: [10.14722/ndss.2014.23247](https://doi.org/10.14722/ndss.2014.23247)
-📖 **Mariconti et al. (2017) MaMaDroid**. DOI: [10.14722/ndss.2017.23353](https://doi.org/10.14722/ndss.2017.23353)
-
-**한국 법령**:
-⚖️ 정보통신망법 제48조 제2항 / 제70조의2 — *7년 이하 징역에 해당합니다.*
-⚖️ 전기통신사업법 제32조의5 / 정보통신망법 제50조
-
-**산업 자료**:
-- S2W TALON SecretCalls 보고서 — SMS 가로채기·자동 전송 기능이 확인되었습니다.
-- [Corrata — *Dangerous Permissions Android*](https://corrata.com/dangerous-permissions-android/), 2022
-
-**🔗 코드 매핑**:
-- 신호: `apk_sms_auto_send_code`
-- 검출: `pipeline/apk_analyzer._has_method_xref(analysis, "Landroid/telephony/SmsManager;", "sendTextMessage")` 가 *androguard `AnalyzeAPK` 의 xref* (cross-reference, *코드에서 어떤 함수가 어디서 호출되는지*) 분석으로 SmsManager.sendTextMessage 호출을 검출합니다.
-
----
-
-### 7.2 `apk_call_state_listener` — 통화 상태 가로채기
-
-**학술 근거**:
-📖 **Kim, J., Kim, J., Wi, S., Kim, Y., & Son, S. (2022) HearMeOut** — call redirection (통화 우회) / call screen overlay (통화 화면 가리기) / fake call voice (가짜 통화 음성) **3종 새 기능을 보고했습니다.** **MobiSys '22**. DOI: [10.1145/3498361.3538939](https://doi.org/10.1145/3498361.3538939) ⭐
-- *우리 시스템의 한국 보이스피싱 검출 핵심 학술 근거 — 1,017개 앱 분석입니다.*
-
-**한국 법령**:
-⚖️ [통신비밀보호법 제3조 제1항](https://www.law.go.kr/법령/통신비밀보호법) (불법 감청 금지), 제16조 — *10년 이하 징역에 해당합니다.*
-⚖️ 정보통신망법 제48조 제2항 / 제70조의2
-
-**산업 자료**:
-- S2W TALON [*Detailed Analysis of TheftCalls*](https://medium.com/s2wblog) — 강제 forwarding (통화 우회), 통화 기록 변조
-- S2W TALON [*HeadCalls*](https://medium.com/s2wblog), 2025
-
-**🔗 코드 매핑**:
-- 신호: `apk_call_state_listener`
-- 검출: `pipeline/apk_analyzer._has_method_xref(analysis, "Landroid/telephony/TelephonyManager;", "listen")`
-- 학술 근거: `pipeline/config.py:FLAG_RATIONALE["apk_call_state_listener"]` 에 Kim et al. 2022 HearMeOut + S2W TALON SecretCalls 인용이 박혀 있습니다.
-
----
-
-### 7.3 `apk_accessibility_abuse` — 접근성 서비스 악용
-
-**학술 근거**:
-📖 **Fratantonio et al. (2017)** — *"Cloak and Dagger: From Two Permissions to Complete Control of the UI Feedback Loop"* (망토와 단검: 두 권한만으로 UI 피드백 루프 완전 장악). **IEEE S&P 2017** 1041–1057쪽. DOI: [10.1109/SP.2017.39](https://doi.org/10.1109/SP.2017.39)
-- 풀이: *SYSTEM_ALERT_WINDOW (다른 앱 위에 창 띄우기) + BIND_ACCESSIBILITY_SERVICE (접근성 서비스) 두 권한만으로 사용자 입력 가로채기·가짜 화면 표시·자동 클릭이 모두 가능함을 학술적으로 증명한 논문입니다.*
-
-📖 **Kim et al. (2022) HearMeOut**. DOI: [10.1145/3498361.3538939](https://doi.org/10.1145/3498361.3538939)
-
-**한국 법령**:
-⚖️ 정보통신망법 제48조 제2항 / 제70조의2
-⚖️ 개인정보보호법 제15·17조
-
-**산업 자료**:
-- S2W TALON [*Deep Analysis of SecretCalls (Part 2)*](https://medium.com/s2wblog), 2024 — 접근성 권한 강제 승인, 화면 오버레이, 기본 전화 앱 변경
-- [Corrata *Dangerous Permissions Android*](https://corrata.com/dangerous-permissions-android/) — 자격증명 탈취·OTP 가로채기
-
-**🔗 코드 매핑**:
-- 검출: `pipeline/apk_analyzer._references_accessibility_service()` 가 `AccessibilityService` 상속 클래스를 탐색합니다.
-- ⚠️ 정상 장애인 보조 앱도 사용하므로 단독 신호는 약합니다. *권한 조합·은행 사칭 패키지명* 과 결합 시점에서 강해집니다 (FLAG_RATIONALE 본문에 명시되어 있습니다).
-
----
-
-### 7.4 `apk_hardcoded_c2_url` — 명령·제어 서버 URL 하드코딩
-
-**학술 근거**:
-📖 **Arp et al. (2014) DREBIN** §S5 "Network addresses" — 네트워크 주소 feature 입니다. DOI: [10.14722/ndss.2014.23247](https://doi.org/10.14722/ndss.2014.23247)
-📖 **Karbab et al. (2018)** — *"MalDozer: Automatic framework for android malware detection using deep learning"*. Digital Investigation, 24, S48–S59. DOI: [10.1016/j.diin.2018.01.007](https://doi.org/10.1016/j.diin.2018.01.007)
-
-**한국 법령**:
-⚖️ 정보통신망법 제48조 제2항
-⚖️ 통신비밀보호법
-
-**산업 자료**: S2W TALON 보고서 — 한국 보이스피싱 패밀리는 Firebase Cloud Messaging (구글의 *푸시 알림 서비스*) 을 C&C 채널로 전용합니다.
-
-**🔗 코드 매핑**:
-- 검출: `pipeline/apk_analyzer._has_suspicious_url_constants()` 가 APK 안의 *문자열 풀* (string pool) 을 검사합니다.
-- 의심 패턴 정규식: `_SUSPICIOUS_URL_PATTERNS` — IP 주소 직접 (`https?://\d+\.\d+\.\d+\.\d+`), 무료 도메인 (.tk·.ml·.ga·.cf·.gq), 비표준 포트가 들어 있습니다.
-
----
-
-### 7.5 `apk_string_obfuscation` — 난독화 흔적 (단독 비권장)
-
-**학술 근거**:
-📖 **Wermke et al. (2018)** — *"A large scale investigation of obfuscation use in Google Play"* (구글 플레이의 난독화 사용 대규모 조사). **ACSAC '18**. DOI: [10.1145/3274694.3274726](https://doi.org/10.1145/3274694.3274726)
-📖 **Pendlebury et al. (2019)** — [*"TESSERACT: Eliminating experimental bias in malware classification across space and time"*](https://www.usenix.org/conference/usenixsecurity19/presentation/pendlebury) (시간·공간 편향 제거). **USENIX Security 2019**
-
-**🔗 코드 매핑**:
-- 검출: `pipeline/apk_analyzer._looks_obfuscated()` 가 *1-2 글자 클래스명 비율 + 클래스 50개 이상* 임계값 휴리스틱을 적용합니다.
-- 임계: `_OBFUSCATION_RATIO_THRESHOLD = 0.30` (30%), `_OBFUSCATION_MIN_CLASSES = 50`
-- ⚠️ 정상 ProGuard (안드로이드 표준 난독화 도구) 사용 앱도 가능하므로 단독 사용은 권장하지 않습니다.
-
----
-
-### 7.6 `apk_device_admin_lock` — 화면 강제 잠금
-
-**학술 근거**:
-📖 **Andronio, Zanero, & Maggi (2015)** — *"HelDroid: Dissecting and detecting mobile ransomware"* (안드로이드 랜섬웨어 해부·검출). **RAID 2015** 382–404쪽. DOI: [10.1007/978-3-319-26362-5_18](https://doi.org/10.1007/978-3-319-26362-5_18)
-- 풀이: *DevicePolicyManager.lockNow API 가 어떻게 안드로이드 랜섬웨어의 화면 잠금에 악용되는지 분석한 논문입니다.*
-📖 **Yang et al. (2015)** — *"Automated detection and analysis for Android ransomware"*. IEEE HPCC 2015. DOI: [10.1109/HPCC-CSS-ICESS.2015.39](https://doi.org/10.1109/HPCC-CSS-ICESS.2015.39)
-
-**한국 법령**:
-⚖️ 정보통신망법 제48조 제2항 — *대법원 2017도16520 (2019.12.12) "결과 발생 불요"* 판례 (실제 피해가 없어도 처벌됩니다)
-⚖️ 형법 제314조 제2항 (컴퓨터등 장애 업무방해)
-
-**🔗 코드 매핑**: `pipeline/apk_analyzer._has_method_xref(analysis, "Landroid/app/admin/DevicePolicyManager;", "lockNow")` 에서 검출합니다.
-
----
-
-## 8. 카테고리 H — APK 동적 분석 Lv 3 (interface-first)
-
-> ⚠️ **로컬 실행 절대 금지** (HARD BLOCK) — `APK_DYNAMIC_ENABLED=0` 으로 기본 비활성입니다. 어떤 환경변수 조합으로도 *현재 호스트에서* APK 를 실행할 수 없게 만들어 두었습니다. 격리 가상머신에서만 동작하며, 실제 가상머신 stack 은 future work 입니다.
-
-### 8.0 Lv 3 의 의도 — *interface-first* 설계 (자문·발표용 narrative)
-
-ScamGuardian 의 동적 분석 Lv 3 은 다음과 같은 *다층 방어 (defense in depth)* 의 **마지막 layer** 입니다.
-
-| Layer | 역할 | 구현 상태 |
-|-------|------|----------|
-| Lv 1 (정적, manifest+권한) | 1차 트리아지 — 권한 조합 패턴 | ✅ 구현 |
-| Lv 2 (심화 정적, bytecode) | 2차 분석 — API 호출 패턴 | ✅ 구현 |
-| Lv 3 (동적, 가상머신) | 최종 검증 — 실제 행동 관찰 | 🚧 인터페이스만 |
-
-Lv 3 은 격리 가상머신 (sandbox VM) 안에서 APK 를 *실제로* 실행하여 행동을 관찰하는 layer 입니다. 격리 환경 (예: Cuckoo Sandbox · MobSF Dynamic · 자체 구축 Android emulator stack) 의 통합은 본 학부 졸업작품의 범위를 넘어 *future work* 로 분리되었습니다.
-
-**그러나 Lv 3 의 5개 신호 정의·검출 신호화 인터페이스·안전 정책 (HARD BLOCK) 은 v1.5 시점에서 이미 코드에 박혀 있습니다.** 이는 다음 두 가지를 의미합니다.
-
-1. **외부 가상머신 stack 통합 시 즉시 작동**: future work 로 격리 VM 이 통합되는 시점에, `pipeline/apk_analyzer.analyze_apk_dynamic()` 의 결과를 `pipeline/signal_detector.py` 가 그대로 신호화합니다. API contract 와 응답 schema 변경이 필요 없습니다.
-
-2. **로컬 호스트 실행 영구 차단**: `APK_DYNAMIC_ENABLED=0` 기본값과 5단계 enum 정책 (`APKDynamicStatus.{DISABLED, BLOCKED_LOCAL, NOT_CONFIGURED, COMPLETED, ERROR}`) 은 어떤 환경변수 조합으로도 현재 호스트에서 APK 가 실행되지 않도록 설계되었습니다. 이는 학부생 운영 환경의 안전을 위한 의도적 설계입니다 (호스트가 멀웨어에 감염되면 실험·과제 데이터 전체가 손상되기 때문입니다).
-
-**자문·발표 표현 (권장)**:
-- ❌ *"Lv 3 동적 분석을 구현했습니다."*
-- ✅ *"Lv 3 동적 분석은 interface-first 로 설계되었으며, 외부 격리 가상머신 통합은 future work 입니다. v1.5 시점에서 5개 후보 신호 정의·검출 신호화·안전 정책이 코드에 박혀 있어, 가상머신 통합 시 즉시 작동하는 architecture 입니다."*
-
----
-
-### Lv 3 5개 신호의 학술 근거 (공통)
-
-📖 **Mavroeidis & Bromander (2017)** — *Cyber Threat Intelligence Model* (사이버 위협 인텔리전스 모델) — *C&C 인프라 기반 검출 모델입니다.*
-📖 **Kim et al. (2022) HearMeOut** — SMS 가로채기 / 화면 오버레이 / 자격증명 탈취 동작을 관찰했습니다. **MobiSys '22**. DOI: [10.1145/3498361.3538939](https://doi.org/10.1145/3498361.3538939) ⭐
-📖 **Fratantonio et al. (2017) Cloak and Dagger** — UI 가로채기 동작을 학술적으로 검증했습니다. **IEEE S&P 2017**. DOI: [10.1109/SP.2017.39](https://doi.org/10.1109/SP.2017.39)
-📖 [**OWASP Mobile Top 10**](https://owasp.org/www-project-mobile-top-10/) — *모바일 보안 위협 10대 카테고리*
-
-**산업 자료**:
-- [Frida](https://frida.re/) — *동적 인스트루먼테이션 도구* (실행 중인 앱에 후크를 걸어 동작을 관찰합니다)
-- S2W TALON [SecretCalls Part 2](https://medium.com/s2wblog) / [TheftCalls](https://medium.com/s2wblog) / [HeadCalls](https://medium.com/s2wblog)
-
----
-
-### 8.1 `apk_runtime_c2_network_call` — C&C 도메인 호출 관찰
-
-**구현 상태**: 🚧 인터페이스 정의 완료, 외부 격리 VM 통합 시 작동 (future work)
-**현재 동작**: `APKDynamicStatus.NOT_CONFIGURED` 또는 `APKDynamicStatus.DISABLED` 반환
-
-**예정된 검출 의미**: 격리 가상머신에서 APK 를 실행했을 때, hardcoded 또는 dynamic resolved C&C 서버로의 *실제 네트워크 호출* 이 관찰됨. 정적 분석 (`apk_hardcoded_c2_url`) 이 *문자열* 만 보는 데 비해 동적은 *실제 통신* 관찰 — false positive 거의 없음.
-
-**학술·산업 근거**: 위 §8 공통 학술 근거 (특히 Mavroeidis & Bromander 2017 + S2W TALON 한국 보이스피싱 인프라 분석)
-
-**🔗 코드 매핑**: `pipeline/apk_analyzer.analyze_apk_dynamic()` 진입 → 결과를 `pipeline/signal_detector.py` 가 signal 화 → `pipeline/config.py:FLAG_RATIONALE["apk_runtime_c2_network_call"]` 학술 근거 박힘.
-
----
-
-### 8.2 `apk_runtime_sms_intercepted` — SMS 자동 가로채기 동작 관찰
-
-**구현 상태**: 🚧 인터페이스 정의 완료, 외부 격리 VM 통합 시 작동 (future work)
-**현재 동작**: `APKDynamicStatus.NOT_CONFIGURED` / `DISABLED` 반환
-
-**예정된 검출 의미**: 가상 SMS 수신을 에뮬레이터에서 시뮬레이션했을 때 APK 가 자동으로 가로채 외부 서버로 재전송하는 동작 관찰. 정적 분석 (`apk_sms_auto_send_code`) 은 *코드 존재* 만 검증, 동적은 *실제 가로채기 행동* 관찰 — 매우 강한 증거. SecretCalls 류 SMS 인증번호 탈취 핵심 동작.
-
-**학술·산업 근거**: Kim et al. 2022 HearMeOut + S2W TALON SecretCalls + 통신사기피해환급법 제2조 제2호 + 정보통신망법 제48조
-
-**🔗 코드 매핑**: `pipeline/apk_analyzer.analyze_apk_dynamic()` → `pipeline/config.py:FLAG_RATIONALE["apk_runtime_sms_intercepted"]`
-
----
-
-### 8.3 `apk_runtime_overlay_attack` — 화면 오버레이 공격 관찰
-
-**구현 상태**: 🚧 인터페이스 정의 완료, 외부 격리 VM 통합 시 작동 (future work)
-**현재 동작**: `APKDynamicStatus.NOT_CONFIGURED` / `DISABLED` 반환
-
-**예정된 검출 의미**: 에뮬레이터에 정상 은행 앱이 설치된 상태에서 의심 APK 가 SYSTEM_ALERT_WINDOW 권한으로 가짜 로그인 화면을 *실제로* 띄우는 동작 관찰. 정적 분석 (`apk_accessibility_abuse`) 은 *권한 + 코드 존재* 만 봄, 동적은 *실제 오버레이 시도* 관찰 — KrBanker 류 핵심 공격 동작.
-
-**학술·산업 근거**: Fratantonio et al. 2017 Cloak and Dagger + S2W TALON KrBanker + OWASP Mobile Top 10 (M2)
-
-**🔗 코드 매핑**: `pipeline/config.py:FLAG_RATIONALE["apk_runtime_overlay_attack"]`
-
----
-
-### 8.4 `apk_runtime_credential_exfiltration` — 자격증명 외부 송신 관찰
-
-**구현 상태**: 🚧 인터페이스 정의 완료, 외부 격리 VM 통합 시 작동 (future work)
-**현재 동작**: `APKDynamicStatus.NOT_CONFIGURED` / `DISABLED` 반환
-
-**예정된 검출 의미**: 에뮬레이터에 가상 자격증명 (계정·비밀번호·OTP) 입력 시 APK 가 외부 서버로 *실제로* 송신하는 동작 관찰. Frida hook 으로 HTTP/HTTPS payload 관찰. 정상 앱도 자격증명 송신하지만 *서버 도메인 일치* 확인으로 false positive 차단.
-
-**학술·산업 근거**: Frida 동적 인스트루먼테이션 + OWASP Mobile Top 10 (M3 Insecure Communication) + KISA 모바일 자격증명 탈취 동향
-
-**🔗 코드 매핑**: `pipeline/config.py:FLAG_RATIONALE["apk_runtime_credential_exfiltration"]`
-
----
-
-### 8.5 `apk_runtime_persistence_install` — 부팅 시 자동 시작·DeviceAdmin 활성화 관찰
-
-**구현 상태**: 🚧 인터페이스 정의 완료, 외부 격리 VM 통합 시 작동 (future work)
-**현재 동작**: `APKDynamicStatus.NOT_CONFIGURED` / `DISABLED` 반환
-
-**예정된 검출 의미**: 에뮬레이터 재부팅 시뮬레이션 시 APK 가 자동 시작되는지 (`BOOT_COMPLETED` receiver) + DeviceAdmin enable 시도 관찰. 한국 보이스피싱 패밀리는 피해자가 앱을 종료해도 다시 살아나도록 지속성 설치 — 사용자 의도와 어긋나는 자동 실행은 강한 신호.
-
-**학술·산업 근거**: Android `BOOT_COMPLETED` Permission Documentation + Android `DevicePolicyManager` API + KISA 안드로이드 악성앱 동향 + S2W TALON
-
-**🔗 코드 매핑**: `pipeline/config.py:FLAG_RATIONALE["apk_runtime_persistence_install"]`
-
----
-
-### 8.6 Lv 3 공통 코드 매핑
-
-- 진입: `pipeline/apk_analyzer.analyze_apk_dynamic()`
-- 안전 정책 5단계 enum: `APKDynamicStatus.{DISABLED, BLOCKED_LOCAL, NOT_CONFIGURED, COMPLETED, ERROR}` — `pipeline/apk_analyzer.py` 정의
-- 검출 신호화: `pipeline/signal_detector.py` 가 *status=COMPLETED* 일 때만 5개 flag 신호화. 그 외 status 는 *"동적 분석 미수행"* 메타데이터로 응답에 포함되지만 신호화되지 않음.
-- 환경변수 (모두 옵션, 기본 비활성): `APK_DYNAMIC_ENABLED` / `APK_DYNAMIC_BACKEND` / `APK_DYNAMIC_REMOTE_URL` / `APK_DYNAMIC_REMOTE_TOKEN` / `APK_DYNAMIC_TIMEOUT`. 자세한 내용은 CLAUDE.md "APK Detection Architecture (3-tier)" 섹션 참조.
-
----
-
-## 9. 신호 사용 가이드라인
+## 6. 신호 사용 가이드라인
 
 **모든 신호는 단독으로 사용하지 않고, 누적·조합 시점에서만 강해집니다.**
 
@@ -1026,21 +694,18 @@ Lv 3 은 격리 가상머신 (sandbox VM) 안에서 APK 를 *실제로* 실행�
 
 | 신호 | 정상 사례 |
 |---|---|
-| `apk_self_signed` | 정상 사이드로딩 앱 |
-| `apk_string_obfuscation` | 정상 ProGuard 사용 앱 |
-| `apk_accessibility_abuse` (단독) | 정상 장애인 보조 앱 |
 | `suspicious_writing_style` | 정상 외국인이 쓴 한국어 |
 | `ai_generated_content_suspected` | 정상 AI 활용 콘텐츠 |
 
-이런 신호는 *권한 조합·사칭 키워드·서명 등 다른 강한 신호와 결합 시점에서만* 의미가 있습니다.
+이런 신호는 *사칭 키워드 등 다른 강한 신호와 결합 시점에서만* 의미가 있습니다.
 
 **시스템 정체성 (CLAUDE.md)**: 신호 검출 + 학술/법적 근거를 보고만 합니다. 판정 logic 은 통합 기업 (통신사·은행·메신저 앱) 이 자체 위험 허용도 (risk tolerance) 에 따라 구현합니다.
 
 ---
 
-## 10. Bibliography (참고 문헌 일람)
+## 7. Bibliography (참고 문헌 일람)
 
-### 10.1 학술 논문 / 단행본 (DOI/URL 동반)
+### 7.1 학술 논문 / 단행본 (DOI/URL 동반)
 
 | 인용 | 학술지·학회 | DOI / URL |
 |---|---|---|
@@ -1092,7 +757,7 @@ Lv 3 은 격리 가상머신 (sandbox VM) 안에서 APK 를 *실제로* 실행�
 
 ⭐ = ScamGuardian 의 핵심 학술 frame work 입니다 — 모든 발표·논문에서 *반드시* 인용해야 합니다.
 
-### 10.2 한국 법령 (현행 2026.05 기준)
+### 7.2 한국 법령 (현행 2026.05 기준)
 
 모든 법령은 [국가법령정보센터 law.go.kr](https://www.law.go.kr/) 에서 조회 가능합니다.
 
@@ -1118,7 +783,7 @@ Lv 3 은 격리 가상머신 (sandbox VM) 안에서 APK 를 *실제로* 실행�
 - 「인터넷주소자원에 관한 법률」 제12조
 - 「가상자산 이용자 보호 등에 관한 법률」 제2조
 
-### 10.3 정부·산업 보고서
+### 7.3 정부·산업 보고서
 
 **한국**:
 - 금융감독원 [「2023년 보이스피싱 피해현황 분석」](https://www.fss.or.kr/), 2024.03 — *피해액 1,965억 원, 1인당 1,700만 원*
@@ -1135,21 +800,16 @@ Lv 3 은 격리 가상머신 (sandbox VM) 안에서 APK 를 *실제로* 실행�
 - FBI [*2024 IC3 Report*](https://www.ic3.gov/AnnualReport/Reports/2024_IC3Report.pdf), 2025.04 (859,532건 / $16.6B / +33% YoY)
 - FTC [*Consumer Sentinel Data Book 2024*](https://www.ftc.gov/reports/consumer-sentinel-network-data-book-2024), 2025
 - APWG (Anti-Phishing Working Group — *반(反)피싱 작업 그룹*) [*Phishing Activity Trends*](https://apwg.org/trendsreports/) (2024 Q1-Q4 / 2025 Q1)
-- [Google Play Console — SMS/Call Log permissions](https://support.google.com/googleplay/android-developer/answer/9047303)
-- [Android Open Source Project — Permissions](https://developer.android.com/guide/topics/permissions/overview)
-- [Android Partner Vulnerability Initiative](https://bugs.chromium.org/p/apvi/), 2022.11
 - [Palo Alto Unit42 — Bad Certificate Management](https://unit42.paloaltonetworks.com/bad-certificate-management-google-play-store/) (2014) / [Cybersquatting](https://unit42.paloaltonetworks.com/cybersquatting/) (2020)
 - [Google Safe Browsing Transparency Report](https://transparencyreport.google.com/safe-browsing/overview)
-- [Frida Dynamic Instrumentation](https://frida.re/)
-- [Corrata — Dangerous Permissions Android](https://corrata.com/dangerous-permissions-android/), 2022
 
 ---
 
-## 11. 인용 시 주의사항 (Caveats)
+## 8. 인용 시 주의사항 (Caveats)
 
 1. **법령 개정**: 한국 법령은 빈번하게 개정됩니다. 자문 미팅 직전에 [law.go.kr](https://www.law.go.kr) 에서 재확인하시기 바랍니다. 본 문서는 2026.05 기준입니다.
 2. **페이지 번호**: 학술 논문 페이지는 게재본 기준입니다 (Stajano & Wilson CACM 54(3) pp.70–75 등). Cialdini *Influence* 는 판본별로 페이지가 다르므로 Chapter 단위로 인용하는 것을 우선합니다.
-3. **거짓 양성 (false positive) 정직 표시**: 위 §0.6 / §9 표를 참조하시기 바랍니다. 단독 사용 비권장 신호 4종이 명시되어 있습니다.
+3. **거짓 양성 (false positive) 정직 표시**: 위 §0.6 / §6 표를 참조하시기 바랍니다. 단독 사용 비권장 신호 2종이 명시되어 있습니다.
 4. **통계 시점**: *"1,965억 원·1인당 1,700만 원"* 은 2023년 (2024.03 발표) 기준입니다. 경찰청 자료에 따르면 *2025년 1분기만 3,116억 원* 으로 급증했습니다.
 5. **산업 보고서 인용 정확성**: S2W·안랩·이스트시큐리티 등은 *peer-review (동료 평가)* 가 아니므로 학술 인용 시 *"산업 보고서"* 로 명시합니다. 학술 논문 (특히 **Kim et al. 2022 HearMeOut MobiSys'22**) 을 1차 근거로 사용합니다.
 6. **저작권**: 외부 공개·논문 인용 시 각 출처의 저작권·인용 규약을 별도로 확인하시기 바랍니다. ACM/IEEE 논문은 보통 저자 사본 (author preprint) 으로 합법 접근이 가능합니다.

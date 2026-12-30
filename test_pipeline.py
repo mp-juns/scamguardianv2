@@ -20,7 +20,6 @@ load_dotenv()
 
 os.environ.setdefault("SCAMGUARDIAN_PERSIST_RUNS", "false")
 os.environ.setdefault("SANDBOX_ENABLED", "0")
-os.environ.setdefault("APK_DYNAMIC_ENABLED", "0")
 
 
 SMOKE_CASES = [

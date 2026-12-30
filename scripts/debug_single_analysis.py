@@ -141,9 +141,6 @@ def run_signal_detection(text: str, gate_result: object, clf_result: object) -> 
         llm_assessment=None,
         safety_result=None,
         sandbox_result=None,
-        apk_static_result=None,
-        apk_bytecode_result=None,
-        apk_dynamic_result=None,
     )
 
     signals = report.detected_signals

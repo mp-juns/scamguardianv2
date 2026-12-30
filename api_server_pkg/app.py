@@ -19,10 +19,6 @@ from . import (
     admin_training,
     admin_users,
     analyze,
-    androzoo_eval,
-    apk_dummy,
-    apk_dynamic,
-    apk_public,
     demo_snapshot,
     docs_ui,
     health,
@@ -63,14 +59,6 @@ OPENAPI_TAGS = [
     {
         "name": "Admin — Augment",
         "description": "데이터 증강 세션 — 씨앗 작성 + Claude 병렬 패러프레이즈로 굶은 유형 보강.",
-    },
-    {
-        "name": "Admin — APK Dynamic",
-        "description": "APK Lv3 동적 분석 — 격리 VM(redroid+Frida) 라이프사이클 제어 + 분석 잡.",
-    },
-    {
-        "name": "Admin — APK Dummy",
-        "description": "무해 prebuilt 더미 APK 를 만료 공개 토큰 URL 로 발급 — 검출 e2e 테스트용.",
     },
     {
         "name": "Admin — Users",
@@ -140,10 +128,6 @@ def create_app() -> FastAPI:
     app.include_router(admin_training.router)
     app.include_router(admin_augment.router)
     app.include_router(admin_users.router)
-    app.include_router(apk_dynamic.router)
-    app.include_router(apk_public.router)
-    app.include_router(apk_dummy.router)
-    app.include_router(androzoo_eval.router)
 
     # 커스텀 /docs (Swagger UI) + /redoc — Pretendard 폰트 + 가독성 폴리시.
     docs_ui.install_custom_docs(app)

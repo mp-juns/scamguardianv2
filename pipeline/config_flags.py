@@ -67,29 +67,6 @@ DETECTED_FLAGS: list[str] = [
     "query_b_factcheck_found",          # 팩트체크 결과 스캠 단서
     "query_b_confirmed",                # 팩트체크에서 사실 확인
     "query_c_scam_pattern_found",       # 스캠 패턴 단서 발견
-
-    # ── Stage 2: APK 정적 분석 Lv 1 (manifest·권한·서명) ──
-    "apk_dangerous_permissions_combo",  # SEND_SMS + READ_SMS + ACCESSIBILITY 등 4종 이상
-    "apk_self_signed",                  # 자체 서명 인증서 (Google Play 미배포)
-    "apk_suspicious_package_name",      # 정상 앱 패키지명 typo-squatting
-
-    # ── Stage 3: APK 심화 정적 분석 Lv 2 (dex bytecode 패턴) ──
-    "apk_sms_auto_send_code",           # SmsManager.sendTextMessage 호출
-    "apk_call_state_listener",          # TelephonyManager.listen(LISTEN_CALL_STATE)
-    "apk_accessibility_abuse",          # AccessibilityService 상속
-    "apk_impersonation_keywords",       # dex string 의 사칭 키워드 (검찰·금감원·은행 등)
-    "apk_hardcoded_c2_url",             # IP 직접 / 무료 도메인 / 비표준 포트 URL
-    "apk_string_obfuscation",           # 짧은 random 클래스명 비율 임계 초과
-    "apk_device_admin_lock",            # DevicePolicyManager.lockNow 호출
-
-    # ── Stage 4: APK 동적 분석 Lv 3 (격리 VM 안 에뮬레이터 behavior 모니터링) ──
-    # ⚠️ 로컬 실행 절대 금지 — 별도 VM 안 Android 에뮬레이터 stack 에서만 동작.
-    # 현재는 인터페이스 + flag 카탈로그만 박힘 (APK_DYNAMIC_ENABLED=0 기본).
-    "apk_runtime_c2_network_call",      # 에뮬레이터 안에서 알려진 C&C 도메인·IP 호출 관찰
-    "apk_runtime_sms_intercepted",      # 가상 SMS 수신 시 자동 가로채기·재전송 관찰
-    "apk_runtime_overlay_attack",       # 다른 앱(은행) 위에 가짜 화면 띄움 관찰
-    "apk_runtime_credential_exfiltration",  # 자격증명/민감정보 외부 송신 관찰
-    "apk_runtime_persistence_install",  # boot-completed receiver / DeviceAdmin enable / 자동 시작 관찰
 ]
 
 
@@ -135,24 +112,6 @@ FLAG_LABELS_KO: dict[str, str] = {
     "query_b_factcheck_found": "팩트체크 결과 의심",
     "query_b_confirmed": "팩트체크에서 사실 확인",
     "query_c_scam_pattern_found": "스캠 패턴 단서",
-    # APK 정적 분석 Lv 1
-    "apk_dangerous_permissions_combo": "APK: 위험 권한 조합 (4종 이상)",
-    "apk_self_signed": "APK: 자체 서명 인증서",
-    "apk_suspicious_package_name": "APK: 패키지명 위장 의심",
-    # APK 심화 정적 분석 Lv 2
-    "apk_sms_auto_send_code": "APK: SMS 자동 발송 코드",
-    "apk_call_state_listener": "APK: 통화 상태 가로채기",
-    "apk_accessibility_abuse": "APK: 접근성 서비스 악용",
-    "apk_impersonation_keywords": "APK: 사칭 키워드 string",
-    "apk_hardcoded_c2_url": "APK: 의심 URL 하드코딩",
-    "apk_string_obfuscation": "APK: 난독화 흔적",
-    "apk_device_admin_lock": "APK: 화면 잠금 권한",
-    # APK 동적 분석 Lv 3 (격리 VM 에뮬레이터)
-    "apk_runtime_c2_network_call": "APK: C&C 서버 호출 (런타임)",
-    "apk_runtime_sms_intercepted": "APK: SMS 가로채기 (런타임)",
-    "apk_runtime_overlay_attack": "APK: 화면 오버레이 공격 (런타임)",
-    "apk_runtime_credential_exfiltration": "APK: 자격증명 탈취 (런타임)",
-    "apk_runtime_persistence_install": "APK: 지속성 설치 (런타임)",
 }
 
 
@@ -297,7 +256,7 @@ FLAG_RATIONALE: dict[str, dict[str, str]] = {
         "source": "PCI DSS 4.0 / 개인정보보호법 시행령 별표1 (민감정보 정의)",
     },
     "sandbox_auto_download_attempt": {
-        "rationale": "사용자 클릭 없이 페이지 진입만으로 다운로드 트리거 — drive-by download 패턴. 악성 APK·exe 배포의 전형.",
+        "rationale": "사용자 클릭 없이 페이지 진입만으로 다운로드 트리거 — drive-by download 패턴. 악성 실행파일 배포의 전형.",
         "source": "Google Safe Browsing Transparency Report / Mavroeidis & Bromander (2017) Cyber Threat Intelligence Model",
     },
     "sandbox_cloaking_detected": {
@@ -335,84 +294,6 @@ FLAG_RATIONALE: dict[str, dict[str, str]] = {
     "query_c_scam_pattern_found": {
         "rationale": "검색 결과에서 동일/유사 사기 패턴 단서 발견. 사회적 증거(피해자 후기·뉴스)로 추가 가중.",
         "source": "Serper API 검색 휴리스틱 / Cialdini (2021) — Social Proof",
-    },
-
-    # ──────────────────────────────────────────────
-    # Stage 2: APK 정적 분석 Lv 1 (manifest·권한·서명)
-    # ──────────────────────────────────────────────
-    "apk_dangerous_permissions_combo": {
-        "rationale": "한국 보이스피싱 패밀리(SecretCalls·KrBanker·MoqHao 등 S2W TALON 보고서)의 공통 기술 시그니처. SEND_SMS + READ_SMS + BIND_ACCESSIBILITY_SERVICE + SYSTEM_ALERT_WINDOW 4종 이상 동시 요구는 통화 가로채기·SMS 인증번호 탈취·화면 오버레이 공격의 기술적 전제. 정상 메신저 앱도 일부 권한 요구하나 4종 이상 조합은 매우 의심.",
-        "source": "S2W TALON 위협 인텔리전스 보고서 (SecretCalls 분석) / 안랩 보이스피싱 분석 리포트 / 정보통신망법 제48조 (악성프로그램 유포 금지) / 통신사기피해환급법 제2조 제2호",
-    },
-    "apk_self_signed": {
-        "rationale": "Google Play Store 정식 등록 앱은 회사 verified keystore 로 서명 (subject ≠ issuer). 사이드로딩 APK 는 거의 자체 서명 (subject == issuer). 단독으로는 정상 개발자 사이드로딩 가능성도 있어 보조 신호급 — 다른 신호와 결합 시 강해짐.",
-        "source": "Android 보안 가이드라인 (Google: Sign your app) / KISA 모바일 앱 보안 점검 가이드 / Android Developer Documentation",
-    },
-    "apk_suspicious_package_name": {
-        "rationale": "정상 앱 패키지명 prefix (`com.kakao.talk`, `com.nhn.android.search`, `kr.co.shinhan` 등) 포함하면서 정확히 일치 안 하는 typo-squatting 패턴. KrBanker 류 은행 사칭 APK 의 표준 수법. fake/test/official 등 의심 suffix 도 동일 분류.",
-        "source": "S2W TALON KrBanker 보고서 / S2W TALON SecretCrow 보고서 / KISA 모바일 사칭 앱 통계 / Cialdini (2021) — Authority Heuristic",
-    },
-
-    # ──────────────────────────────────────────────
-    # Stage 3: APK 심화 정적 분석 Lv 2 (dex bytecode 패턴 매칭)
-    # ⚠️ 정확한 학술 용어: "심화 정적 분석" / "bytecode pattern matching" — 코드 *읽기만*, 실행 X.
-    # 진짜 동적 분석 (에뮬레이터 behavior 모니터링) 은 future work.
-    # ⚠️ 단일 신호로 사기 판정 X — 누적 + 조합으로만 강함 (false positive 주의).
-    # ──────────────────────────────────────────────
-    "apk_sms_auto_send_code": {
-        "rationale": "bytecode 분석에서 SmsManager.sendTextMessage 호출 발견. 한국 보이스피싱 패밀리(SecretCalls·MoqHao 등)의 SMS 인증번호 가로채기 핵심 기술. 정상 메신저 앱도 SMS 인증에 사용 가능 — 권한 조합·서명 등과 결합 시 강한 신호.",
-        "source": "S2W TALON SecretCalls 분석 보고서 / Android SmsManager API Documentation / 정보통신망법 제48조 / 통신사기피해환급법 제2조 제2호",
-    },
-    "apk_call_state_listener": {
-        "rationale": "TelephonyManager.listen(LISTEN_CALL_STATE) 등록은 통화 수신·발신 모두 모니터링. 피해자가 경찰·금감원에 전화 걸 때 가로채는 SecretCalls 의 핵심 메커니즘. 정상 앱(통화 녹음 등)도 가능하나 다른 위험 신호 결합 시 강함.",
-        "source": "S2W TALON SecretCalls 보고서 / Android TelephonyManager API Documentation / KISA 통화 가로채기 악성앱 분석",
-    },
-    "apk_accessibility_abuse": {
-        "rationale": "AccessibilityService 를 상속한 클래스 발견. 다른 앱 화면 읽기·자동 클릭·자동 입력 가능 — KrBanker 의 가짜 은행 UI 오버레이 핵심. 정상 장애인 보조 앱도 사용하므로 단독 신호로는 약함 — 권한 조합·은행 사칭 패키지명 등 누적 시 강함.",
-        "source": "OWASP Mobile Top 10 / Google Play Accessibility Policy / S2W TALON KrBanker 보고서 / Android AccessibilityService API Documentation",
-    },
-    "apk_impersonation_keywords": {
-        "rationale": "dex string pool 에서 검찰·경찰·금감원·은행·보안·수사·구속·안전계좌 등 사칭 시나리오 키워드 발견. UI 텍스트나 푸시 알림에 사용되어 사용자 신뢰 형성 — Cialdini 의 권위(Authority) 원리 + Stajano-Wilson 의 시간 압박 원리 결합 패턴. 뉴스 앱도 일부 키워드 가능 — 다수 조합 시 강함.",
-        "source": "Cialdini (2021) Influence — Authority Heuristic / Stajano & Wilson (2011) Understanding scam victims, CACM 54(3) — Time Pressure / S2W TALON 한국 보이스피싱 패밀리 분석 / 형법 제283조 (협박)",
-    },
-    "apk_hardcoded_c2_url": {
-        "rationale": "dex string pool 에서 IP 주소 직접 박힘 또는 무료 도메인 (.tk/.ml/.ga/.cf/.gq) 또는 비표준 포트 발견. C&C 서버 통신 패턴 — 정상 앱은 도메인 + 표준 포트 (80/443) 사용. SecretCalls 패밀리에서 자주 보이는 인프라 시그니처.",
-        "source": "S2W TALON SecretCalls 인프라 분석 / KISA 사이버 위협 인텔리전스 보고서 / 정보통신망법 제48조 / Mavroeidis & Bromander (2017) Cyber Threat Intelligence Model",
-    },
-    "apk_string_obfuscation": {
-        "rationale": "1-2 글자 짧은 클래스명 비율이 30% 초과 + 클래스 50개 이상 — ProGuard/DexGuard 등 난독화 도구 사용 흔적. 정상 앱도 ProGuard 사용하나 보이스피싱 패밀리는 분석 회피 목적으로 *과도하게* 사용. 단독 신호로는 약함 — 다른 패턴과 결합 시 강함.",
-        "source": "Allix et al. (2016) AndroZoo: Collecting Millions of Android Apps for Research, MSR / Wei et al. (2018) Deep Ground Truth Analysis of Current Android Malware / KISA 모바일 악성앱 동향 분석",
-    },
-    "apk_device_admin_lock": {
-        "rationale": "DevicePolicyManager.lockNow 호출 — 화면 강제 잠금. 랜섬웨어성 보이스피싱 (피해자가 거부할 수 없도록 화면 잠그고 신고 차단) 패턴. 정상 보안·기업 MDM 앱도 가능하나 다른 위험 신호와 결합 시 매우 강함.",
-        "source": "Android DevicePolicyManager API / KISA 안드로이드 랜섬웨어 동향 / S2W TALON 보고서",
-    },
-
-    # ──────────────────────────────────────────────
-    # Stage 4: APK 동적 분석 Lv 3 (격리 VM Android 에뮬레이터 behavior 모니터링)
-    # ⚠️ 로컬 실행 절대 금지. 별도 VM 안에서만 동작. 현재는 인터페이스 + flag 카탈로그만.
-    # ⚠️ 동적 분석 신호는 *직접 행동 관찰* 이라 정적 패턴보다 false positive 적음.
-    #     하지만 단독 신호 단정 X (Identity Boundary) — 검출 보고만, 판정은 통합 기업.
-    # ──────────────────────────────────────────────
-    "apk_runtime_c2_network_call": {
-        "rationale": "격리 에뮬레이터 안에서 APK 가 알려진 C&C 도메인 또는 의심 IP 로 outbound 호출 시도. 정적 분석 (`apk_hardcoded_c2_url`) 이 *문자열* 만 보는 데 비해 동적은 *실제 통신* 관찰 — false positive 거의 없음. 정상 앱은 사전 등록된 도메인만 호출하므로 미등록 IP/저평판 도메인 호출은 결정적 증거.",
-        "source": "S2W TALON 보이스피싱 인프라 분석 / KISA 사이버 위협 인텔리전스 / Mavroeidis & Bromander (2017) Cyber Threat Intelligence Model / Frida 동적 인스트루먼테이션",
-    },
-    "apk_runtime_sms_intercepted": {
-        "rationale": "가상 SMS 수신을 에뮬레이터에서 시뮬레이션 했을 때 APK 가 자동으로 가로채 외부 서버로 재전송하는 동작 관찰. 정적 분석 (`apk_sms_auto_send_code`) 은 *코드 존재* 만 검증, 동적은 *실제 가로채기 행동* 관찰 — 매우 강한 증거. SecretCalls 류 SMS 인증번호 탈취 핵심 동작.",
-        "source": "S2W TALON SecretCalls 분석 보고서 / 통신사기피해환급법 제2조 제2호 / 정보통신망법 제48조",
-    },
-    "apk_runtime_overlay_attack": {
-        "rationale": "에뮬레이터에 정상 은행 앱이 설치된 상태에서 의심 APK 가 SYSTEM_ALERT_WINDOW 권한으로 가짜 로그인 화면을 *실제로* 띄우는 동작 관찰. 정적 분석 (`apk_accessibility_abuse`) 은 *권한 + 코드 존재* 만 봄, 동적은 *실제 오버레이 시도* 관찰 — KrBanker 류 핵심 공격 동작.",
-        "source": "S2W TALON KrBanker 분석 / OWASP Mobile Top 10 — M2 Insecure Data Storage / Android SYSTEM_ALERT_WINDOW Policy",
-    },
-    "apk_runtime_credential_exfiltration": {
-        "rationale": "에뮬레이터에 가상 자격증명 (계정·비밀번호·OTP) 입력 시 APK 가 외부 서버로 *실제로* 송신하는 동작 관찰. Frida hook 으로 HTTP/HTTPS payload 관찰. 정상 앱도 자격증명 송신하지만 *서버 도메인 일치* 확인으로 false positive 차단.",
-        "source": "Frida 동적 인스트루먼테이션 / OWASP Mobile Top 10 — M3 Insecure Communication / KISA 모바일 자격증명 탈취 동향",
-    },
-    "apk_runtime_persistence_install": {
-        "rationale": "에뮬레이터 재부팅 시뮬레이션 시 APK 가 자동 시작되는지 (`BOOT_COMPLETED` receiver) + DeviceAdmin enable 시도 관찰. 한국 보이스피싱 패밀리는 피해자가 앱 종료해도 다시 살아나도록 지속성 설치 — 사용자 의도와 어긋나는 자동 실행은 강한 신호.",
-        "source": "Android BOOT_COMPLETED Permission Documentation / Android DevicePolicyManager API / KISA 안드로이드 악성앱 동향 / S2W TALON",
     },
 }
 

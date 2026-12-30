@@ -9,9 +9,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from api_server_pkg.upload_guard import validate_upload
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from db import repository
+from pipeline.unsupported import UnsupportedPackage, is_package_source
 
 from .common import resolve_source, run_pipeline
 from .models import AnalyzeRequest
@@ -93,6 +95,8 @@ def context_capabilities():
 async def analyze(payload: AnalyzeRequest, request: Request) -> dict:
     log = logging.getLogger("api_analyze")
     source = resolve_source(payload)
+    if is_package_source(source):
+        raise HTTPException(status_code=415, detail=str(UnsupportedPackage()))
     log.info("/api/analyze mode=%s length=%d", payload.mode, len(source))
     from platform_layer import abuse_guard as _ag
     key_id = getattr(request.state, "api_key_id", None)
@@ -130,6 +134,8 @@ async def analyze(payload: AnalyzeRequest, request: Request) -> dict:
             len(result.get("detected_signals") or []),
         )
         return result
+    except UnsupportedPackage as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
     except ValueError as exc:
         log.warning("/api/analyze 입력 오류: %s", exc)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -190,6 +196,7 @@ async def analyze_upload(
     deep: bool = Form(False),
 ) -> dict:
     """영상/음성 파일을 업로드 받아 로컬 파일로 저장한 뒤 파이프라인을 수행한다."""
+    await validate_upload(file)
     if not file.filename:
         raise HTTPException(status_code=400, detail="업로드된 파일 이름이 비어 있습니다.")
 

@@ -2,7 +2,7 @@
 
 기존 세부 flag (`DETECTED_FLAGS` / `FLAG_RATIONALE` / `FLAG_LABELS_KO`)는
 *절대 변경하지 않는다*. Stage 3 는 내부 flag 를 대체하지 않고, 사용자·관리자
-화면에서 관련 flag 들을 ~11개 그룹으로 묶어 보여주기 위한 **표시 레이어**다.
+화면에서 관련 flag 들을 10개 그룹으로 묶어 보여주기 위한 **표시 레이어**다.
 
 세부 flag 는 감사 가능성, 학술·법적 rationale 매핑, 학습/평가용으로 그대로 유지.
 
@@ -50,7 +50,6 @@ FLAG_GROUPS: list[dict[str, Any]] = [
             "personal_info_request",
             "sandbox_password_form_detected",
             "sandbox_sensitive_form_detected",
-            "apk_runtime_credential_exfiltration",
         ],
     },
     {
@@ -105,28 +104,6 @@ FLAG_GROUPS: list[dict[str, Any]] = [
         "flags": [
             "malware_detected",
             "suspicious_file_signal",
-        ],
-    },
-    {
-        "group_id": "malicious_apk",
-        "label_ko": "악성 APK 행위",
-        "description": "안드로이드 APK 의 위험 권한·악성 코드·런타임 행위",
-        "summary": "APK manifest·bytecode·런타임 행위에서 발견된 악성 신호",
-        "flags": [
-            "apk_dangerous_permissions_combo",
-            "apk_self_signed",
-            "apk_suspicious_package_name",
-            "apk_sms_auto_send_code",
-            "apk_call_state_listener",
-            "apk_accessibility_abuse",
-            "apk_impersonation_keywords",
-            "apk_hardcoded_c2_url",
-            "apk_string_obfuscation",
-            "apk_device_admin_lock",
-            "apk_runtime_c2_network_call",
-            "apk_runtime_sms_intercepted",
-            "apk_runtime_overlay_attack",
-            "apk_runtime_persistence_install",
         ],
     },
     {
